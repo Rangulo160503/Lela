@@ -101,24 +101,28 @@
     <nav id="main-nav" class="app-tabbar" aria-label="Secciones"></nav>
   </div>
 
-  <div id="drawer" class="drawer" style="display:none" aria-hidden="true">
-    <div class="drawer__scrim" id="drawer-scrim"></div>
-    <aside class="drawer__panel" role="dialog" aria-modal="true">
-      <header class="drawer__head">
-        <h2 id="drawer-title" class="drawer__title">Editar</h2>
-        <button type="button" id="drawer-close" class="drawer__close">Cerrar</button>
+  <!-- Mismo shell que Nueva venta (pos-overlay + pos-modal) para Merma, Producción, Catálogo, etc. -->
+  <div id="drawer" class="pos-overlay drawer" style="display:none" aria-hidden="true">
+    <div class="pos-modal" role="dialog" aria-modal="true" id="drawer-panel">
+      <header class="pos-overlay__head">
+        <div>
+          <h2 id="drawer-title" class="pos-overlay__title">Editar</h2>
+        </div>
+        <div class="pos-overlay__acts">
+          <button type="button" id="drawer-close" class="btn btn--secondary btn--sm">Cerrar</button>
+        </div>
       </header>
-      <div id="drawer-body" class="drawer__body"></div>
-      <footer id="drawer-foot" class="drawer__foot"></footer>
-    </aside>
+      <div id="drawer-body" class="pos-overlay__body"></div>
+      <footer id="drawer-foot" class="pos-modal__foot"></footer>
+    </div>
   </div>
 
   <input id="file-pick" class="visually-hidden" type="file" accept="image/*" />
 
-  <script src="/lite/js/core.js?v=44"></script>
-  <script src="/lite/js/screens-ops.js?v=44"></script>
+  <script src="/lite/js/core.js?v=45"></script>
+  <script src="/lite/js/screens-ops.js?v=45"></script>
   <!-- app.js antes que admin: si admin falla, el login igual arranca -->
-  <script src="/lite/js/app.js?v=44"></script>
-  <script src="/lite/js/screens-admin.js?v=44"></script>
+  <script src="/lite/js/app.js?v=45"></script>
+  <script src="/lite/js/screens-admin.js?v=45"></script>
 </body>
 </html>

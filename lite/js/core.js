@@ -259,18 +259,32 @@
   }
 
   function openDrawer(title, bodyHtml, footHtml) {
+    var host = $('drawer')
+    var foot = $('drawer-foot')
     $('drawer-title').textContent = title || 'Editar'
     $('drawer-body').innerHTML = bodyHtml || ''
-    $('drawer-foot').innerHTML = footHtml || ''
-    $('drawer').style.display = 'block'
-    $('drawer').setAttribute('aria-hidden', 'false')
+    foot.innerHTML = footHtml || ''
+    foot.style.display = footHtml ? '' : 'none'
+    /* Mismo centrado flex que Nueva venta */
+    host.style.display = 'flex'
+    host.setAttribute('aria-hidden', 'false')
+    try {
+      document.body.style.overflow = 'hidden'
+    } catch (e) {}
   }
 
   function closeDrawer() {
-    $('drawer').style.display = 'none'
-    $('drawer').setAttribute('aria-hidden', 'true')
+    var host = $('drawer')
+    if (!host) return
+    host.style.display = 'none'
+    host.setAttribute('aria-hidden', 'true')
     $('drawer-body').innerHTML = ''
     $('drawer-foot').innerHTML = ''
+    try {
+      if (!document.getElementById('pos-overlay')) {
+        document.body.style.overflow = ''
+      }
+    } catch (e2) {}
   }
 
   var SEED_PHOTOS = {

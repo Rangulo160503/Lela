@@ -317,8 +317,18 @@
     $('drawer-close').onclick = function () {
       Lela.closeDrawer()
     }
-    $('drawer-scrim').onclick = function () {
-      Lela.closeDrawer()
+    /* Clic en el fondo oscuro (mismo gesto que venta) */
+    $('drawer').onclick = function (ev) {
+      ev = ev || window.event
+      var t = ev.target || ev.srcElement
+      if (t && t.id === 'drawer') Lela.closeDrawer()
+    }
+    var panel = $('drawer-panel')
+    if (panel) {
+      panel.onclick = function (ev) {
+        ev = ev || window.event
+        if (ev.stopPropagation) ev.stopPropagation()
+      }
     }
     $('login-pin').onkeydown = function (e) {
       e = e || window.event
