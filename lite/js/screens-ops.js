@@ -1125,131 +1125,387 @@
     paint()
   }
 
-  function openMermaDrawer(main) {
-    var products = activeProducts()
-    var opts = '<option value="">Elegí producto…</option>'
-    var i
-    for (i = 0; i < products.length; i++) {
-      opts +=
-        '<option value="' +
-        esc(products[i].id) +
-        '">' +
-        esc(products[i].name) +
-        ' (' +
-        stockOf(products[i]) +
-        ')</option>'
+  /* Merma / Producción: mismo modal de catálogo que Nueva venta (búsqueda + filas +/−) */
+  var opsFilter = ''
+  var opsHostMain = null
+  var mermaCart = {}
+  var mermaReason = 'Producto dañado'
+  var prodQtyMap = {}
+  var prodDraftLines = []
+
+  function closeOpsOverlay() {
+    var ov = document.getElementById('ops-overlay')
+    if (ov && ov.parentNode) ov.parentNode.removeChild(ov)
+    try {
+      if (
+        !document.getElementById('pos-overlay') &&
+        !document.getElementById('drawer')
+      ) {
+        document.body.style.overflow = ''
+      }
+    } catch (e) {}
+  }
+
+  function opsCartCount(map) {
+    var n = 0
+    var id
+    for (id in map) {
+      if (map.hasOwnProperty(id) && map[id] > 0) n += Number(map[id]) || 0
     }
-    var body =
-      '<label class="field"><span>Producto</span><select id="merma-prod" class="field__input">' +
-      opts +
-      '</select></label>' +
-      '<label class="field"><span>Cantidad</span><input id="merma-qty" class="field__input" type="number" inputmode="numeric" min="1" value="1" /></label>' +
-      '<label class="field"><span>Motivo</span><input id="merma-reason" class="field__input" type="text" value="Producto dañado" /></label>'
-    var foot =
-      '<button type="button" id="merma-save" class="btn btn--primary btn--block">Registrar merma</button>'
-    Lela.openDrawer('Merma', body, foot, 'Baja de inventario')
-    Lela.$('merma-save').onclick = function () {
-      var productId = Lela.$('merma-prod').value
-      var quantity = Number(Lela.$('merma-qty').value)
-      var reason = (Lela.$('merma-reason').value || '').replace(/^\s+|\s+$/g, '')
-      if (!productId) {
-        Lela.toast('Elegí un producto', 'err')
+    return n
+  }
+
+  function setOpsQty(map, id, n) {
+    n = Number(n) || 0
+    if (n <= 0) delete map[id]
+    else map[id] = n
+  }
+
+  function buildOpsShell(title, meta, primaryLabel, primaryDisabled, onPrimary) {
+    if (Lela.closePosOverlay) {
+      try {
+        Lela.closePosOverlay()
+      } catch (e0) {}
+    }
+    if (Lela.closeDrawer) {
+      try {
+        Lela.closeDrawer()
+      } catch (e1) {}
+    }
+    closeOpsOverlay()
+
+    var ov = el('div', 'pos-overlay')
+    ov.id = 'ops-overlay'
+    var modal = el('div', 'pos-modal')
+
+    var head = el('div', 'pos-overlay__head')
+    var titleWrap = el('div', null)
+    titleWrap.appendChild(el('h2', 'pos-overlay__title', title))
+    titleWrap.appendChild(el('p', 'pos-overlay__meta', meta))
+    head.appendChild(titleWrap)
+
+    var headActs = el('div', 'pos-overlay__acts')
+    var primary = el('button', 'btn btn--primary btn--sm', primaryLabel)
+    primary.type = 'button'
+    primary.disabled = !!primaryDisabled
+    primary.onclick = onPrimary
+    headActs.appendChild(primary)
+    var closeBtn = el('button', 'btn btn--secondary btn--sm', 'Cerrar')
+    closeBtn.type = 'button'
+    closeBtn.onclick = function () {
+      closeOpsOverlay()
+    }
+    headActs.appendChild(closeBtn)
+    head.appendChild(headActs)
+    modal.appendChild(head)
+
+    var body = el('div', 'pos-overlay__body')
+    modal.appendChild(body)
+    ov.appendChild(modal)
+    document.body.appendChild(ov)
+    try {
+      document.body.style.overflow = 'hidden'
+    } catch (e2) {}
+    return { ov: ov, modal: modal, body: body }
+  }
+
+  function appendOpsSearch(body, onChange) {
+    var searchRow = el('div', 'field pos-search')
+    var search = document.createElement('input')
+    search.type = 'search'
+    search.className = 'field__input'
+    search.placeholder = 'Buscar por nombre…'
+    search.value = opsFilter
+    search.id = 'ops-search'
+    search.setAttribute('autocapitalize', 'off')
+    search.setAttribute('autocomplete', 'off')
+    search.onkeydown = function (ev) {
+      ev = ev || window.event
+      if ((ev.keyCode || ev.which) === 13) {
+        if (ev.preventDefault) ev.preventDefault()
+        return false
+      }
+    }
+    function onSearch() {
+      opsFilter = search.value || ''
+      onChange()
+    }
+    search.oninput = onSearch
+    search.onkeyup = onSearch
+    searchRow.appendChild(search)
+    body.appendChild(searchRow)
+    return search
+  }
+
+  function paintOpsProductRow(list, p, metaText, qty, maxQty, onMinus, onPlus) {
+    var row = el('div', 'row row--line')
+    var thumb = el('div', 'row__thumb')
+    thumb.style.backgroundImage =
+      'url("' + Lela.productImage(p).replace(/"/g, '') + '")'
+    var left = document.createElement('div')
+    left.className = 'row__body'
+    left.appendChild(el('div', 'row__name', p.name || ''))
+    left.appendChild(el('div', 'row__meta', metaText))
+    var act = el('div', 'row__act')
+    var minus = el('button', 'btn btn-sm btn-ghost', '−')
+    minus.type = 'button'
+    minus.onclick = onMinus
+    var plus = el('button', 'btn btn-sm btn-secondary', '+')
+    plus.type = 'button'
+    plus.disabled = maxQty != null && (maxQty <= 0 || qty >= maxQty)
+    plus.onclick = onPlus
+    act.appendChild(minus)
+    act.appendChild(document.createTextNode(' '))
+    act.appendChild(plus)
+    row.appendChild(thumb)
+    row.appendChild(left)
+    row.appendChild(act)
+    list.appendChild(row)
+  }
+
+  function openMermaDrawer(main) {
+    opsHostMain = main
+    mermaCart = {}
+    opsFilter = ''
+    mermaReason = 'Producto dañado'
+    renderMermaOverlay()
+  }
+
+  function renderMermaOverlay() {
+    var products = activeProducts()
+    var totalQ = opsCartCount(mermaCart)
+    var shell = buildOpsShell(
+      'Merma',
+      totalQ ? totalQ + ' unidades' : 'Baja de inventario',
+      'Registrar',
+      !totalQ,
+      function () {
+        submitMerma()
+      }
+    )
+    var body = shell.body
+
+    var reasonField = el('div', 'field')
+    var reasonLab = document.createElement('span')
+    reasonLab.className = 'field__label'
+    reasonLab.textContent = 'Motivo'
+    reasonField.appendChild(reasonLab)
+    var reasonInp = document.createElement('input')
+    reasonInp.type = 'text'
+    reasonInp.className = 'field__input'
+    reasonInp.value = mermaReason
+    reasonInp.oninput = function () {
+      mermaReason = reasonInp.value
+    }
+    reasonField.appendChild(reasonInp)
+    body.appendChild(reasonField)
+
+    appendOpsSearch(body, function () {
+      paintMermaList()
+    })
+
+    var prodPanel = el('div', 'panel')
+    prodPanel.appendChild(el('h2', 'h2', 'Productos'))
+    var prodList = el('div', 'list')
+    prodList.id = 'ops-prod-list'
+    prodPanel.appendChild(prodList)
+    body.appendChild(prodPanel)
+
+    function paintMermaList() {
+      prodList.innerHTML = ''
+      var q = (opsFilter || '').toLowerCase()
+      var shown = 0
+      var i
+      for (i = 0; i < products.length; i++) {
+        ;(function (p) {
+          var name = String(p.name || '')
+          if (q && name.toLowerCase().indexOf(q) === -1) return
+          shown++
+          var stock = stockOf(p)
+          var qty = mermaCart[p.id] || 0
+          paintOpsProductRow(
+            prodList,
+            p,
+            'stock ' +
+              stock +
+              (qty ? ' · merma ' + qty : ''),
+            qty,
+            stock,
+            function () {
+              setOpsQty(mermaCart, p.id, qty - 1)
+              renderMermaOverlay()
+            },
+            function () {
+              setOpsQty(mermaCart, p.id, qty + 1)
+              renderMermaOverlay()
+            }
+          )
+        })(products[i])
+      }
+      if (!shown) {
+        prodList.appendChild(el('div', 'row empty', 'Sin productos.'))
+      }
+    }
+    paintMermaList()
+  }
+
+  function submitMerma() {
+    var reason = String(mermaReason || '').replace(/^\s+|\s+$/g, '')
+    var ids = []
+    var id
+    for (id in mermaCart) {
+      if (mermaCart.hasOwnProperty(id) && mermaCart[id] > 0) ids.push(id)
+    }
+    if (!ids.length) {
+      Lela.toast('Agregá productos a la merma', 'err')
+      return
+    }
+    var i = 0
+    function next() {
+      if (i >= ids.length) {
+        closeOpsOverlay()
+        Lela.toast('Merma registrada', 'ok')
+        if (opsHostMain) rerender(Lela.screens.inv, opsHostMain)
         return
       }
-      if (!(quantity > 0) || quantity !== Math.floor(quantity)) {
-        Lela.toast('Cantidad inválida', 'err')
+      var pid = ids[i]
+      var qty = mermaCart[pid]
+      var p = findProduct(pid)
+      if (p && qty > stockOf(p)) {
+        Lela.toast('Stock insuficiente: ' + (p.name || ''), 'err')
         return
       }
-      var p = findProduct(productId)
-      if (p && quantity > stockOf(p)) {
-        Lela.toast('Stock insuficiente', 'err')
-        return
-      }
+      i++
       Lela.post(
         '/merma',
-        { productId: productId, quantity: quantity, reason: reason },
+        { productId: pid, quantity: qty, reason: reason || 'Producto dañado' },
         function (res) {
           if (!res || !res.ok) {
             Lela.toast((res && res.error) || 'No se pudo registrar', 'err')
             return
           }
-          Lela.closeDrawer()
-          Lela.toast('Merma registrada', 'ok')
-          rerender(Lela.screens.inv, main)
+          next()
         }
       )
     }
+    next()
   }
 
   function openProductionDrawer(main) {
+    opsHostMain = main
+    opsFilter = ''
+    prodQtyMap = {}
     Lela.get('/production/draft', function (data) {
       if (!data || !data.ok || !data.lines) {
-        Lela.toast((data && data.error) || 'No se pudo cargar la producción', 'err')
+        Lela.toast(
+          (data && data.error) || 'No se pudo cargar la producción',
+          'err'
+        )
         return
       }
-      var lines = data.lines
-      var body = '<div class="list">'
+      prodDraftLines = data.lines
+      var j
+      for (j = 0; j < prodDraftLines.length; j++) {
+        prodQtyMap[prodDraftLines[j].productId] = 0
+      }
+      renderProductionOverlay()
+    })
+  }
+
+  function renderProductionOverlay() {
+    var totalQ = opsCartCount(prodQtyMap)
+    var shell = buildOpsShell(
+      'Producción',
+      totalQ ? totalQ + ' unidades' : 'Cantidades del día',
+      'Guardar',
+      false,
+      function () {
+        submitProduction()
+      }
+    )
+    var body = shell.body
+
+    appendOpsSearch(body, function () {
+      paintProdList()
+    })
+
+    var prodPanel = el('div', 'panel')
+    prodPanel.appendChild(el('h2', 'h2', 'Productos'))
+    var prodList = el('div', 'list')
+    prodList.id = 'ops-prod-list'
+    prodPanel.appendChild(prodList)
+    body.appendChild(prodPanel)
+
+    function paintProdList() {
+      prodList.innerHTML = ''
+      var q = (opsFilter || '').toLowerCase()
+      var shown = 0
       var i
-      for (i = 0; i < lines.length; i++) {
-        var line = lines[i]
-        body +=
-          '<div class="row">' +
-          '<div class="row__name">' +
-          esc(line.name) +
-          '</div>' +
-          '<div class="row__meta">vendido ' +
-          esc(line.sold) +
-          ' · stock ' +
-          esc(line.stock) +
-          '</div>' +
-          '<label class="field"><span>Cantidad</span>' +
-          '<input class="field__input prod-qty" data-pid="' +
-          esc(line.productId) +
-          '" type="number" inputmode="numeric" min="0" value="0" /></label>' +
-          '</div>'
-      }
-      if (!lines.length) body += '<div class="row empty">Sin líneas.</div>'
-      body += '</div>'
-      var foot =
-        '<button type="button" id="prod-save" class="btn btn--primary btn--block">Guardar producción</button>'
-      Lela.openDrawer('Producción', body, foot, 'Cantidades del día')
-      Lela.$('prod-save').onclick = function () {
-        var inputs = document.getElementsByClassName('prod-qty')
-        var payload = []
-        var j
-        for (j = 0; j < inputs.length; j++) {
-          var inp = inputs[j]
-          var qty = Number(inp.value)
-          if (isNaN(qty) || qty < 0 || qty !== Math.floor(qty)) {
-            Lela.toast('Cantidades inválidas', 'err')
-            return
-          }
-          var src = null
-          var k
-          for (k = 0; k < lines.length; k++) {
-            if (lines[k].productId === inp.getAttribute('data-pid')) {
-              src = lines[k]
-              break
+      for (i = 0; i < prodDraftLines.length; i++) {
+        ;(function (line) {
+          var name = String(line.name || '')
+          if (q && name.toLowerCase().indexOf(q) === -1) return
+          shown++
+          var p =
+            findProduct(line.productId) || {
+              id: line.productId,
+              name: line.name,
             }
-          }
-          payload.push({
-            productId: inp.getAttribute('data-pid'),
-            name: src ? src.name : '',
-            sold: src ? src.sold : 0,
-            stock: src ? src.stock : 0,
-            quantity: qty,
-          })
-        }
-        Lela.post('/production', { lines: payload }, function (res) {
-          if (!res || !res.ok) {
-            Lela.toast((res && res.error) || 'No se pudo guardar', 'err')
-            return
-          }
-          Lela.closeDrawer()
-          Lela.toast('Producción guardada', 'ok')
-          rerender(Lela.screens.inv, main)
-        })
+          var qty = prodQtyMap[line.productId] || 0
+          paintOpsProductRow(
+            prodList,
+            p,
+            'vendido ' +
+              line.sold +
+              ' · stock ' +
+              line.stock +
+              (qty ? ' · producir ' + qty : ''),
+            qty,
+            null,
+            function () {
+              setOpsQty(prodQtyMap, line.productId, qty - 1)
+              renderProductionOverlay()
+            },
+            function () {
+              setOpsQty(prodQtyMap, line.productId, qty + 1)
+              renderProductionOverlay()
+            }
+          )
+        })(prodDraftLines[i])
       }
+      if (!shown) {
+        prodList.appendChild(el('div', 'row empty', 'Sin productos.'))
+      }
+    }
+    paintProdList()
+  }
+
+  function submitProduction() {
+    var payload = []
+    var i
+    for (i = 0; i < prodDraftLines.length; i++) {
+      var line = prodDraftLines[i]
+      var qty = Number(prodQtyMap[line.productId]) || 0
+      if (qty < 0 || qty !== Math.floor(qty)) {
+        Lela.toast('Cantidades inválidas', 'err')
+        return
+      }
+      payload.push({
+        productId: line.productId,
+        name: line.name || '',
+        sold: line.sold || 0,
+        stock: line.stock || 0,
+        quantity: qty,
+      })
+    }
+    Lela.post('/production', { lines: payload }, function (res) {
+      if (!res || !res.ok) {
+        Lela.toast((res && res.error) || 'No se pudo guardar', 'err')
+        return
+      }
+      closeOpsOverlay()
+      Lela.toast('Producción guardada', 'ok')
+      if (opsHostMain) rerender(Lela.screens.inv, opsHostMain)
     })
   }
 
