@@ -83,15 +83,9 @@ export function createAppFlujo(deps: Deps): IAppFlujo {
             ? input.totalOverride
             : proforma.total
         const lines =
-          input.saleLabel && typeof input.totalOverride === 'number'
+          input.receiptLines && input.receiptLines.length
             ? [
-                {
-                  productId: 'promo',
-                  name: input.saleLabel,
-                  quantity: 1,
-                  unitPrice: total,
-                  subtotal: total,
-                },
+                ...input.receiptLines,
                 ...proforma.lines.map((l) => ({
                   ...l,
                   unitPrice: 0,
@@ -99,7 +93,23 @@ export function createAppFlujo(deps: Deps): IAppFlujo {
                   name: `${l.name} (comp.)`,
                 })),
               ]
-            : proforma.lines
+            : input.saleLabel && typeof input.totalOverride === 'number'
+              ? [
+                  {
+                    productId: 'promo',
+                    name: input.saleLabel,
+                    quantity: 1,
+                    unitPrice: total,
+                    subtotal: total,
+                  },
+                  ...proforma.lines.map((l) => ({
+                    ...l,
+                    unitPrice: 0,
+                    subtotal: 0,
+                    name: `${l.name} (comp.)`,
+                  })),
+                ]
+              : proforma.lines
         const paid = validatePayment(
           total,
           input.paymentMethod,

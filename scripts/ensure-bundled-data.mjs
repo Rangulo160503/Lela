@@ -150,6 +150,101 @@ function ensureKeyProductsActive(bundleFile, localFile) {
   return n
 }
 
+/** Corrige qty de componentes: número al inicio del nombre del pack (ej. "2 baguetes"). */
+function fixPackComponentQuantities(localFile) {
+  if (!fs.existsSync(localFile)) return 0
+  const db = new Database(localFile)
+  let fixed = 0
+  try {
+    const promos = db
+      .prepare(`SELECT id, name FROM promos WHERE active=1`)
+      .all()
+    const comps = db.prepare(
+      `SELECT id, quantity FROM promo_components WHERE promo_id=?`,
+    )
+    const upd = db.prepare(
+      `UPDATE promo_components SET quantity=? WHERE id=?`,
+    )
+    const tx = db.transaction(() => {
+      for (const p of promos) {
+        const m = String(p.name || '')
+          .trim()
+          .match(/^(\d+)/)
+        if (!m) continue
+        const want = Number(m[1])
+        if (!(want > 0)) continue
+        const rows = comps.all(p.id)
+        for (const c of rows) {
+          if (Number(c.quantity) === want) continue
+          upd.run(want, c.id)
+          fixed++
+        }
+      }
+    })
+    tx()
+  } finally {
+    try {
+      db.pragma('wal_checkpoint(TRUNCATE)')
+    } catch {
+      /* ignore */
+    }
+    db.close()
+  }
+  return fixed
+}
+
+/** Alinea cantidades de componentes locales con las del bundle (mismo nombre de promo). */
+function syncPackQuantitiesFromBundle(bundleFile, localFile) {
+  if (!fs.existsSync(bundleFile) || !fs.existsSync(localFile)) return 0
+  const src = new Database(bundleFile, { readonly: true })
+  const dst = new Database(localFile)
+  let n = 0
+  try {
+    const srcPromos = src
+      .prepare(`SELECT id, name FROM promos WHERE active=1`)
+      .all()
+    const srcComps = src.prepare(
+      `SELECT product_id, quantity FROM promo_components WHERE promo_id=?`,
+    )
+    const findLocal = dst.prepare(
+      `SELECT id FROM promos WHERE lower(name)=lower(?) AND active=1 LIMIT 1`,
+    )
+    const localComps = dst.prepare(
+      `SELECT id, product_id, quantity FROM promo_components WHERE promo_id=?`,
+    )
+    const upd = dst.prepare(
+      `UPDATE promo_components SET quantity=? WHERE id=?`,
+    )
+    const tx = dst.transaction(() => {
+      for (const sp of srcPromos) {
+        const local = findLocal.get(sp.name)
+        if (!local) continue
+        const wantByProduct = new Map()
+        for (const c of srcComps.all(sp.id)) {
+          wantByProduct.set(c.product_id, c.quantity)
+        }
+        for (const lc of localComps.all(local.id)) {
+          if (!wantByProduct.has(lc.product_id)) continue
+          const want = wantByProduct.get(lc.product_id)
+          if (Number(lc.quantity) === Number(want)) continue
+          upd.run(want, lc.id)
+          n++
+        }
+      }
+    })
+    tx()
+  } finally {
+    src.close()
+    try {
+      dst.pragma('wal_checkpoint(TRUNCATE)')
+    } catch {
+      /* ignore */
+    }
+    dst.close()
+  }
+  return n
+}
+
 if (!fs.existsSync(BUNDLE)) {
   console.log('  (sin data/bundled — nada que restaurar)')
   process.exit(0)
@@ -190,9 +285,11 @@ for (const file of [durableFile, legacyFile]) {
   if (!fs.existsSync(file)) continue
   const added = mergeMissingPromos(BUNDLE, file)
   const reactivated = ensureKeyProductsActive(BUNDLE, file)
-  if (added || reactivated) {
+  const synced = syncPackQuantitiesFromBundle(BUNDLE, file)
+  const fixed = fixPackComponentQuantities(file)
+  if (added || reactivated || synced || fixed) {
     console.log(
-      `  Merge en ${file}: +${added} promo(s), reactivados ${reactivated}`,
+      `  Merge en ${file}: +${added} promo(s), reactivados ${reactivated}, qty sync ${synced}, qty nombre ${fixed}`,
     )
   }
 }

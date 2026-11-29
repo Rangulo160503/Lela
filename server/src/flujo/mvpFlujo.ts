@@ -1678,6 +1678,24 @@ export function createMvpFlujo(deps: {
       }))
     },
 
+    getProductBrief(productId: string) {
+      const row = deps.db
+        .prepare(
+          `SELECT id, name, unit_price as unitPrice, physical_stock as physicalStock, active
+           FROM products WHERE id=?`,
+        )
+        .get(productId) as
+        | {
+            id: string
+            name: string
+            unitPrice: number
+            physicalStock: number
+            active: number
+          }
+        | undefined
+      return row ?? null
+    },
+
     savePromo(input: {
       id?: string
       name: string
@@ -1728,36 +1746,104 @@ export function createMvpFlujo(deps: {
 
     sellCombo(input: {
       promoId: string
+      quantity?: number
       substitutions?: Record<string, string>
       paymentMethod: 'efectivo' | 'sinpe' | 'tarjeta'
       amountPaid: number
     }) {
-      const promo = deps.db
-        .prepare(`SELECT * FROM promos WHERE id=? AND active=1`)
-        .get(input.promoId) as
-        | { id: string; name: string; price: number }
-        | undefined
-      if (!promo) return { ok: false as const, error: 'promo_not_found' }
-      const components = deps.db
-        .prepare(
-          `SELECT product_id as productId, quantity, substitutable FROM promo_components WHERE promo_id=?`,
-        )
-        .all(input.promoId) as {
-        productId: string
+      const qty = Math.max(1, Math.floor(Number(input.quantity) || 1))
+      const expanded = this.expandPacks([
+        {
+          promoId: input.promoId,
+          quantity: qty,
+          substitutions: input.substitutions,
+        },
+      ])
+      if (!expanded.ok) return expanded
+      return {
+        ok: true as const,
+        promo: expanded.packs[0]!.promo,
+        lines: expanded.stockLines,
+        price: expanded.packTotal,
+      }
+    },
+
+    /** Expande packs a líneas de inventario + recibo (precio del pack × qty). */
+    expandPacks(
+      packs: {
+        promoId: string
         quantity: number
-        substitutable: number
-      }[]
+        substitutions?: Record<string, string>
+      }[],
+    ) {
+      const merged = new Map<string, number>()
+      const receiptLines: {
+        productId: string
+        name: string
+        quantity: number
+        unitPrice: number
+        subtotal: number
+      }[] = []
+      const packMeta: { promo: { id: string; name: string; price: number } }[] =
+        []
+      let packTotal = 0
 
-      const lines = components.map((c) => {
-        const productId =
-          c.substitutable && input.substitutions?.[c.productId]
-            ? input.substitutions[c.productId]
-            : c.productId
-        return { productId, quantity: c.quantity }
-      })
+      for (const pack of packs) {
+        const qty = Math.floor(Number(pack.quantity) || 0)
+        if (qty <= 0) continue
+        const promo = deps.db
+          .prepare(`SELECT * FROM promos WHERE id=? AND active=1`)
+          .get(pack.promoId) as
+          | { id: string; name: string; price: number }
+          | undefined
+        if (!promo) return { ok: false as const, error: 'promo_not_found' as const }
+        const components = deps.db
+          .prepare(
+            `SELECT product_id as productId, quantity, substitutable FROM promo_components WHERE promo_id=?`,
+          )
+          .all(pack.promoId) as {
+          productId: string
+          quantity: number
+          substitutable: number
+        }[]
+        if (!components.length) {
+          return { ok: false as const, error: 'promo_empty' as const }
+        }
+        for (const c of components) {
+          const productId =
+            c.substitutable && pack.substitutions?.[c.productId]
+              ? pack.substitutions[c.productId]
+              : c.productId
+          const need = c.quantity * qty
+          merged.set(productId, (merged.get(productId) ?? 0) + need)
+        }
+        const unit = Number(promo.price) || 0
+        const sub = unit * qty
+        packTotal += sub
+        receiptLines.push({
+          productId: `pack:${promo.id}`,
+          name: promo.name,
+          quantity: qty,
+          unitPrice: unit,
+          subtotal: sub,
+        })
+        packMeta.push({ promo })
+      }
 
-      // Reutiliza venta multi-línea del flujo base vía dependencia externa
-      return { ok: true as const, promo, lines, price: promo.price }
+      if (!receiptLines.length) {
+        return { ok: false as const, error: 'empty_packs' as const }
+      }
+
+      return {
+        ok: true as const,
+        stockLines: [...merged.entries()].map(([productId, quantity]) => ({
+          productId,
+          quantity,
+        })),
+        packTotal,
+        receiptLines,
+        packs: packMeta,
+      }
     },
 
     registerExit(input: {

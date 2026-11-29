@@ -10,6 +10,14 @@ import type {
 
 export type SaleLineInput = { productId: string; quantity: number }
 
+export type SellReceiptLine = {
+  productId: string
+  name: string
+  quantity: number
+  unitPrice: number
+  subtotal: number
+}
+
 export type SellLinesInput = {
   lines: SaleLineInput[]
   paymentMethod: PaymentMethod
@@ -17,6 +25,8 @@ export type SellLinesInput = {
   /** Precio forzado (combos/promos); el inventario sí descuenta componentes. */
   totalOverride?: number
   saleLabel?: string
+  /** Líneas visibles del ticket (packs + productos); los componentes van a ₡0. */
+  receiptLines?: SellReceiptLine[]
 }
 
 export type SellLinesResult =

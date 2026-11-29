@@ -94,47 +94,13 @@ export function createRouter(flujo: IAppFlujo, mvp: MvpFlujo): Router {
   router.post('/sales', requireAuth, (req: AuthedRequest, res: Response) => {
     const body = req.body as {
       lines?: { productId?: string; quantity?: number }[]
+      packs?: { promoId?: string; quantity?: number }[]
       paymentMethod?: string
       amountPaid?: number
       promoId?: string
       substitutions?: Record<string, string>
     }
 
-    if (body.promoId) {
-      const combo = mvp.sellCombo({
-        promoId: body.promoId,
-        substitutions: body.substitutions,
-        paymentMethod: body.paymentMethod as 'efectivo',
-        amountPaid: Number(body.amountPaid),
-      })
-      if (!combo.ok) {
-        res.status(400).json(combo)
-        return
-      }
-      if (
-        body.paymentMethod !== 'efectivo' &&
-        body.paymentMethod !== 'sinpe' &&
-        body.paymentMethod !== 'tarjeta'
-      ) {
-        res.status(400).json({ ok: false, error: 'missing_method' })
-        return
-      }
-      const result = flujo.sellLines({
-        lines: combo.lines,
-        paymentMethod: body.paymentMethod,
-        amountPaid: Number(body.amountPaid),
-        totalOverride: combo.price,
-        saleLabel: combo.promo.name,
-      })
-      if (result.ok) mvp.applySalePaymentToCash(result.sale)
-      res.status(result.ok ? 201 : 400).json(result)
-      return
-    }
-
-    if (!Array.isArray(body.lines) || body.lines.length === 0) {
-      res.status(400).json({ ok: false, error: 'empty_sale' })
-      return
-    }
     if (
       body.paymentMethod !== 'efectivo' &&
       body.paymentMethod !== 'sinpe' &&
@@ -143,17 +109,112 @@ export function createRouter(flujo: IAppFlujo, mvp: MvpFlujo): Router {
       res.status(400).json({ ok: false, error: 'missing_method' })
       return
     }
-    if (typeof body.amountPaid !== 'number') {
+    if (typeof body.amountPaid !== 'number' || Number.isNaN(body.amountPaid)) {
       res.status(400).json({ ok: false, error: 'invalid_amount' })
       return
     }
+
+    const productLines = Array.isArray(body.lines)
+      ? body.lines
+          .map((line) => ({
+            productId: String(line.productId ?? ''),
+            quantity: Number(line.quantity),
+          }))
+          .filter((l) => l.productId && l.quantity > 0)
+      : []
+
+    const packInputs: {
+      promoId: string
+      quantity: number
+      substitutions?: Record<string, string>
+    }[] = []
+    if (Array.isArray(body.packs)) {
+      for (const p of body.packs) {
+        const promoId = String(p.promoId ?? '')
+        const quantity = Math.floor(Number(p.quantity) || 0)
+        if (!promoId || quantity <= 0) continue
+        packInputs.push({
+          promoId,
+          quantity,
+          substitutions: body.substitutions,
+        })
+      }
+    } else if (body.promoId) {
+      packInputs.push({
+        promoId: body.promoId,
+        quantity: 1,
+        substitutions: body.substitutions,
+      })
+    }
+
+    if (!productLines.length && !packInputs.length) {
+      res.status(400).json({ ok: false, error: 'empty_sale' })
+      return
+    }
+
+    let stockLines = [...productLines]
+    let totalOverride: number | undefined
+    let receiptLines:
+      | {
+          productId: string
+          name: string
+          quantity: number
+          unitPrice: number
+          subtotal: number
+        }[]
+      | undefined
+
+    if (packInputs.length) {
+      const expanded = mvp.expandPacks(packInputs)
+      if (!expanded.ok) {
+        res.status(400).json(expanded)
+        return
+      }
+      const merged = new Map<string, number>()
+      for (const line of [...expanded.stockLines, ...productLines]) {
+        merged.set(
+          line.productId,
+          (merged.get(line.productId) ?? 0) + line.quantity,
+        )
+      }
+      stockLines = [...merged.entries()].map(([productId, quantity]) => ({
+        productId,
+        quantity,
+      }))
+
+      const productReceipt: {
+        productId: string
+        name: string
+        quantity: number
+        unitPrice: number
+        subtotal: number
+      }[] = []
+      let productTotal = 0
+      for (const line of productLines) {
+        const p = mvp.getProductBrief(line.productId)
+        const name = (p && p.name) || line.productId
+        const unitPrice = Number(p && p.unitPrice) || 0
+        const subtotal = unitPrice * line.quantity
+        productTotal += subtotal
+        productReceipt.push({
+          productId: line.productId,
+          name,
+          quantity: line.quantity,
+          unitPrice,
+          subtotal,
+        })
+      }
+
+      totalOverride = expanded.packTotal + productTotal
+      receiptLines = [...expanded.receiptLines, ...productReceipt]
+    }
+
     const result = flujo.sellLines({
-      lines: body.lines.map((line) => ({
-        productId: String(line.productId ?? ''),
-        quantity: Number(line.quantity),
-      })),
+      lines: stockLines,
       paymentMethod: body.paymentMethod,
       amountPaid: body.amountPaid,
+      totalOverride,
+      receiptLines,
     })
     if (result.ok) mvp.applySalePaymentToCash(result.sale)
     res.status(result.ok ? 201 : 400).json(result)

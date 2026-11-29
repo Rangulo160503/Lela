@@ -1056,6 +1056,14 @@ select.field__input {
   background: var(--surface);
   box-shadow: none;
 }
+.count-card--total {
+  background: -webkit-linear-gradient(top, #fffaf4 0%, #fff 100%);
+  background: linear-gradient(180deg, #fffaf4 0%, #fff 100%);
+  border-color: rgba(154, 91, 46, 0.28);
+}
+.count-card--total .count-card__title {
+  color: var(--accent, #9a5b2e);
+}
 .count-card__title {
   margin: 0 0 0.35rem;
   font-family: var(--font-display);

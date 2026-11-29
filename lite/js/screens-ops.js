@@ -11,7 +11,7 @@
   }
 
   var posCart = {}
-  var posPromoId = null
+  var posPackCart = {}
   var posFilter = ''
   var posMethod = 'efectivo'
   var posAmount = ''
@@ -110,7 +110,7 @@
 
   function clearPosCart() {
     posCart = {}
-    posPromoId = null
+    posPackCart = {}
     posAmount = ''
   }
 
@@ -125,11 +125,50 @@
     return lines
   }
 
-  function cartTotal() {
-    if (posPromoId) {
-      var promo = findPromo(posPromoId)
-      return promo ? Number(promo.price) || 0 : 0
+  function cartPacks() {
+    var packs = []
+    var id
+    for (id in posPackCart) {
+      if (!posPackCart.hasOwnProperty(id)) continue
+      if (!posPackCart[id]) continue
+      packs.push({ promoId: id, quantity: posPackCart[id] })
     }
+    return packs
+  }
+
+  function packAvailableQty(promo) {
+    if (!promo) return 0
+    var comps = promo.components || []
+    if (!comps.length) return 0
+    var max = null
+    var i
+    for (i = 0; i < comps.length; i++) {
+      var c = comps[i]
+      var per = Math.floor(Number(c.quantity) || 0)
+      if (per <= 0) return 0
+      var p = findProduct(c.productId)
+      var avail = Math.floor(stockOf(p) / per)
+      if (max == null || avail < max) max = avail
+    }
+    return max == null ? 0 : Math.max(0, max)
+  }
+
+  function packCompLabel(promo) {
+    var comps = (promo && promo.components) || []
+    if (!comps.length) return 'pack'
+    var parts = []
+    var i
+    for (i = 0; i < Math.min(comps.length, 3); i++) {
+      var c = comps[i]
+      var p = findProduct(c.productId)
+      parts.push(
+        (c.quantity || 1) + '× ' + (p ? p.name : 'ítem')
+      )
+    }
+    return parts.join(', ')
+  }
+
+  function cartTotal() {
     var total = 0
     var id
     for (id in posCart) {
@@ -137,14 +176,21 @@
       var p = findProduct(id)
       if (p) total += (Number(p.unitPrice) || 0) * posCart[id]
     }
+    for (id in posPackCart) {
+      if (!posPackCart.hasOwnProperty(id) || !posPackCart[id]) continue
+      var promo = findPromo(id)
+      if (promo) total += (Number(promo.price) || 0) * posPackCart[id]
+    }
     return total
   }
 
   function cartHasItems() {
-    if (posPromoId) return true
     var id
     for (id in posCart) {
       if (posCart.hasOwnProperty(id) && posCart[id] > 0) return true
+    }
+    for (id in posPackCart) {
+      if (posPackCart.hasOwnProperty(id) && posPackCart[id] > 0) return true
     }
     return false
   }
@@ -166,8 +212,27 @@
       delete posCart[productId]
       return
     }
-    posPromoId = null
     posCart[productId] = n
+  }
+
+  function setPackQty(promoId, qty) {
+    var promo = findPromo(promoId)
+    if (!promo || !Lela.isActive(promo)) return
+    var max = packAvailableQty(promo)
+    var n = Math.floor(Number(qty) || 0)
+    if (n <= 0) {
+      delete posPackCart[promoId]
+      return
+    }
+    if (n > max) {
+      Lela.toast('Stock insuficiente para el pack (' + max + ')', 'err')
+      n = max
+    }
+    if (n <= 0) {
+      delete posPackCart[promoId]
+      return
+    }
+    posPackCart[promoId] = n
   }
 
   /* ——— Facturación (mismo flujo que la app original) ——— */
@@ -287,56 +352,6 @@
       searchRow.appendChild(search)
       body.appendChild(searchRow)
 
-      if (promos.length) {
-        var comboPanel = el('div', 'panel')
-        comboPanel.appendChild(el('h2', 'h2', 'Combos'))
-        var comboList = el('div', 'list')
-        var pi
-        for (pi = 0; pi < promos.length; pi++) {
-          ;(function (promo) {
-            var row = el('div', 'row')
-            var thumb = el('div', 'row__thumb')
-            var promoImg =
-              promo.photoPath ||
-              Lela.productImage({ name: promo.name || 'combo' }) ||
-              '/images/pastry.jpg'
-            thumb.style.backgroundImage =
-              'url("' + String(promoImg).replace(/"/g, '') + '")'
-            var mid = document.createElement('div')
-            mid.style.webkitFlex = '1'
-            mid.style.flex = '1'
-            mid.style.minWidth = '0'
-            mid.appendChild(el('div', 'row__name', promo.name))
-            mid.appendChild(el('div', 'row__meta', Lela.money(promo.price)))
-            var act = el('div', 'row__act')
-            var btn = el(
-              'button',
-              'btn btn-sm btn-secondary',
-              posPromoId === promo.id ? 'Quitar' : 'Usar'
-            )
-            btn.type = 'button'
-            btn.onclick = function () {
-              if (posPromoId === promo.id) {
-                posPromoId = null
-                posAmount = ''
-              } else {
-                posCart = {}
-                posPromoId = promo.id
-                posAmount = String(Number(promo.price) || 0)
-              }
-              renderPosOverlay()
-            }
-            act.appendChild(btn)
-            row.appendChild(thumb)
-            row.appendChild(mid)
-            row.appendChild(act)
-            comboList.appendChild(row)
-          })(promos[pi])
-        }
-        comboPanel.appendChild(comboList)
-        body.appendChild(comboPanel)
-      }
-
       var prodPanel = el('div', 'panel')
       prodPanel.appendChild(el('h2', 'h2', 'Productos'))
       var prodList = el('div', 'list')
@@ -346,6 +361,60 @@
         prodList.innerHTML = ''
         var q = (posFilter || '').toLowerCase()
         var shown = 0
+        var pi
+        for (pi = 0; pi < promos.length; pi++) {
+          ;(function (promo) {
+            var name = String(promo.name || '')
+            if (q && name.toLowerCase().indexOf(q) === -1) return
+            shown++
+            var avail = packAvailableQty(promo)
+            var qty = posPackCart[promo.id] || 0
+            var row = el('div', 'row row--line')
+            var thumb = el('div', 'row__thumb')
+            var promoImg =
+              promo.photoPath ||
+              Lela.productImage({ name: promo.name || 'pack' }) ||
+              '/images/pastry.jpg'
+            thumb.style.backgroundImage =
+              'url("' + String(promoImg).replace(/"/g, '') + '")'
+            var left = document.createElement('div')
+            left.className = 'row__body'
+            left.appendChild(el('div', 'row__name', name))
+            left.appendChild(
+              el(
+                'div',
+                'row__meta',
+                Lela.money(promo.price) +
+                  ' · pack · ' +
+                  packCompLabel(promo) +
+                  (qty ? ' · en carrito ' + qty : '')
+              )
+            )
+            var act = el('div', 'row__act')
+            var minus = el('button', 'btn btn-sm btn-ghost', '−')
+            minus.type = 'button'
+            minus.onclick = function () {
+              setPackQty(promo.id, (posPackCart[promo.id] || 0) - 1)
+              posAmount = ''
+              renderPosOverlay()
+            }
+            var plus = el('button', 'btn btn-sm btn-secondary', '+')
+            plus.type = 'button'
+            plus.disabled = avail <= 0 || qty >= avail
+            plus.onclick = function () {
+              setPackQty(promo.id, (posPackCart[promo.id] || 0) + 1)
+              posAmount = ''
+              renderPosOverlay()
+            }
+            act.appendChild(minus)
+            act.appendChild(document.createTextNode(' '))
+            act.appendChild(plus)
+            row.appendChild(thumb)
+            row.appendChild(left)
+            row.appendChild(act)
+            prodList.appendChild(row)
+          })(promos[pi])
+        }
         var i
         for (i = 0; i < products.length; i++) {
           ;(function (p) {
@@ -414,54 +483,85 @@
       var cartPanel = el('div', 'panel')
       cartPanel.appendChild(el('h2', 'h2', 'Carrito'))
       var cartList = el('div', 'list')
-      if (posPromoId) {
-        var pr = findPromo(posPromoId)
-        cartList.appendChild(
-          el(
-            'div',
-            'row',
-            (pr ? pr.name : 'Combo') + ' · ' + Lela.money(pr && pr.price)
-          )
-        )
-      } else {
-        var empty = true
-        var cid
-        for (cid in posCart) {
-          if (!posCart.hasOwnProperty(cid) || !posCart[cid]) continue
-          empty = false
-          ;(function (pid, qty) {
-            var p = findProduct(pid)
-            if (!p) return
-            var row = el('div', 'row row--line')
-            var body = el('div', 'row__body')
-            body.appendChild(el('div', 'row__name', p.name))
-            body.appendChild(
-              el('div', 'row__meta', qty + ' × ' + Lela.money(p.unitPrice))
+      var empty = true
+      var packId
+      for (packId in posPackCart) {
+        if (!posPackCart.hasOwnProperty(packId) || !posPackCart[packId]) continue
+        empty = false
+        ;(function (pid, qty) {
+          var pr = findPromo(pid)
+          if (!pr) return
+          var row = el('div', 'row row--line')
+          var left = el('div', 'row__body')
+          left.appendChild(el('div', 'row__name', pr.name))
+          left.appendChild(
+            el(
+              'div',
+              'row__meta',
+              qty + ' × ' + Lela.money(pr.price) + ' · ' + packCompLabel(pr)
             )
-            row.appendChild(body)
-            var act = el('div', 'row__act')
-            var minus = el('button', 'btn btn-sm btn-ghost', '−')
-            minus.type = 'button'
-            minus.onclick = function () {
-              setCartQty(pid, qty - 1)
-              posAmount = ''
-              renderPosOverlay()
-            }
-            var plus = el('button', 'btn btn-sm btn-secondary', '+')
-            plus.type = 'button'
-            plus.onclick = function () {
-              setCartQty(pid, qty + 1)
-              posAmount = ''
-              renderPosOverlay()
-            }
-            act.appendChild(minus)
-            act.appendChild(document.createTextNode(' '))
-            act.appendChild(plus)
-            row.appendChild(act)
-            cartList.appendChild(row)
-          })(cid, posCart[cid])
-        }
-        if (empty) cartList.appendChild(el('div', 'row empty', 'El carrito está vacío.'))
+          )
+          row.appendChild(left)
+          var act = el('div', 'row__act')
+          var minus = el('button', 'btn btn-sm btn-ghost', '−')
+          minus.type = 'button'
+          minus.onclick = function () {
+            setPackQty(pid, qty - 1)
+            posAmount = ''
+            renderPosOverlay()
+          }
+          var plus = el('button', 'btn btn-sm btn-secondary', '+')
+          plus.type = 'button'
+          plus.onclick = function () {
+            setPackQty(pid, qty + 1)
+            posAmount = ''
+            renderPosOverlay()
+          }
+          act.appendChild(minus)
+          act.appendChild(document.createTextNode(' '))
+          act.appendChild(plus)
+          row.appendChild(act)
+          cartList.appendChild(row)
+        })(packId, posPackCart[packId])
+      }
+      var cid
+      for (cid in posCart) {
+        if (!posCart.hasOwnProperty(cid) || !posCart[cid]) continue
+        empty = false
+        ;(function (pid, qty) {
+          var p = findProduct(pid)
+          if (!p) return
+          var row = el('div', 'row row--line')
+          var left = el('div', 'row__body')
+          left.appendChild(el('div', 'row__name', p.name))
+          left.appendChild(
+            el('div', 'row__meta', qty + ' × ' + Lela.money(p.unitPrice))
+          )
+          row.appendChild(left)
+          var act = el('div', 'row__act')
+          var minus = el('button', 'btn btn-sm btn-ghost', '−')
+          minus.type = 'button'
+          minus.onclick = function () {
+            setCartQty(pid, qty - 1)
+            posAmount = ''
+            renderPosOverlay()
+          }
+          var plus = el('button', 'btn btn-sm btn-secondary', '+')
+          plus.type = 'button'
+          plus.onclick = function () {
+            setCartQty(pid, qty + 1)
+            posAmount = ''
+            renderPosOverlay()
+          }
+          act.appendChild(minus)
+          act.appendChild(document.createTextNode(' '))
+          act.appendChild(plus)
+          row.appendChild(act)
+          cartList.appendChild(row)
+        })(cid, posCart[cid])
+      }
+      if (empty) {
+        cartList.appendChild(el('div', 'row empty', 'El carrito está vacío.'))
       }
       cartPanel.appendChild(cartList)
       cartPanel.appendChild(el('p', 'total', 'Total ' + Lela.money(total)))
@@ -531,31 +631,32 @@
           Lela.toast('Monto inválido', 'err')
           return
         }
-        var body
-        if (posPromoId) {
-          body = {
-            promoId: posPromoId,
-            paymentMethod: posMethod,
-            amountPaid: amount,
-          }
-        } else {
-          var lines = cartLines()
-          var li
-          for (li = 0; li < lines.length; li++) {
-            var prod = findProduct(lines[li].productId)
-            if (!prod || lines[li].quantity > stockOf(prod)) {
-              Lela.toast('Stock insuficiente', 'err')
-              return
-            }
-          }
-          body = {
-            lines: lines,
-            paymentMethod: posMethod,
-            amountPaid: amount,
+        var lines = cartLines()
+        var packs = cartPacks()
+        var li
+        for (li = 0; li < lines.length; li++) {
+          var prod = findProduct(lines[li].productId)
+          if (!prod || lines[li].quantity > stockOf(prod)) {
+            Lela.toast('Stock insuficiente', 'err')
+            return
           }
         }
+        var pk
+        for (pk = 0; pk < packs.length; pk++) {
+          var promo = findPromo(packs[pk].promoId)
+          if (!promo || packs[pk].quantity > packAvailableQty(promo)) {
+            Lela.toast('Stock insuficiente para el pack', 'err')
+            return
+          }
+        }
+        var payload = {
+          lines: lines,
+          packs: packs,
+          paymentMethod: posMethod,
+          amountPaid: amount,
+        }
         sellBtn.disabled = true
-        Lela.post('/sales', body, function (data) {
+        Lela.post('/sales', payload, function (data) {
           sellBtn.disabled = false
           if (!data || !data.ok) {
             Lela.toast((data && data.error) || 'No se pudo cobrar', 'err')
@@ -665,7 +766,13 @@
     section.appendChild(el('h2', 'h2', 'Registro de facturas'))
     var sales = daySales()
     section.appendChild(
-      el('p', 'row__meta', sales.length ? sales.length + ' recientes' : 'Sin facturas aún')
+      el(
+        'p',
+        'row__meta',
+        sales.length
+          ? sales.length + ' recientes · tocá una para ver detalle'
+          : 'Sin facturas aún'
+      )
     )
     var list = el('div', 'list')
     if (!sales.length) {
@@ -676,7 +783,7 @@
     var si
     for (si = 0; si < sales.length; si++) {
       ;(function (sale) {
-        var row = el('div', 'row')
+        var row = el('div', 'row row--tap')
         var left = document.createElement('div')
         left.style.webkitFlex = '1'
         left.style.flex = '1'
@@ -690,14 +797,85 @@
           )
         )
         left.appendChild(
-          el('div', 'row__meta', formatSaleWhen(sale.createdAt))
+          el(
+            'div',
+            'row__meta',
+            formatSaleWhen(sale.createdAt) +
+              (saleLinesSummary(sale) ? ' · ' + saleLinesSummary(sale) : '')
+          )
         )
         row.appendChild(left)
+        row.onclick = function () {
+          openSaleDetail(sale)
+        }
         list.appendChild(row)
       })(sales[si])
     }
     section.appendChild(list)
     main.appendChild(section)
+  }
+
+  function saleLinesSummary(sale) {
+    var lines = (sale && sale.lines) || []
+    var names = []
+    var i
+    for (i = 0; i < lines.length; i++) {
+      var line = lines[i]
+      var name = String(line.name || '')
+      if (!name || name.indexOf('(comp.)') !== -1) continue
+      if (Number(line.unitPrice) === 0 && Number(line.subtotal) === 0) continue
+      names.push(name)
+      if (names.length >= 3) break
+    }
+    return names.join(', ')
+  }
+
+  function openSaleDetail(sale) {
+    var lines = (sale && sale.lines) || []
+    var body = '<div class="list">'
+    var i
+    var shown = 0
+    for (i = 0; i < lines.length; i++) {
+      var line = lines[i]
+      var name = String(line.name || 'Ítem')
+      if (name.indexOf('(comp.)') !== -1) continue
+      if (
+        Number(line.unitPrice) === 0 &&
+        Number(line.subtotal) === 0 &&
+        String(line.productId || '').indexOf('pack:') !== 0
+      ) {
+        continue
+      }
+      shown++
+      body +=
+        '<div class="row"><div class="row__name">' +
+        esc(name) +
+        '</div><div class="row__meta">' +
+        esc(line.quantity || 0) +
+        ' × ' +
+        esc(Lela.money(line.unitPrice)) +
+        ' = ' +
+        esc(Lela.money(line.subtotal)) +
+        '</div></div>'
+    }
+    if (!shown) body += '<div class="row empty">Sin líneas.</div>'
+    body += '</div>'
+    body +=
+      '<p class="total">Total ' +
+      esc(Lela.money(sale && sale.total)) +
+      '</p>'
+    body +=
+      '<p class="row__meta">' +
+      esc(sale && sale.paymentMethod ? sale.paymentMethod : '') +
+      ' · pagó ' +
+      esc(Lela.money(sale && sale.amountPaid)) +
+      (sale && sale.change
+        ? ' · vuelto ' + esc(Lela.money(sale.change))
+        : '') +
+      '</p>'
+    body +=
+      '<p class="row__meta">' + esc(formatSaleWhen(sale && sale.createdAt)) + '</p>'
+    Lela.openDrawer('Factura', body, '')
   }
 
   /* ——— Inventario ——— */
@@ -967,9 +1145,7 @@
           '<label class="field"><span>Cantidad</span>' +
           '<input class="field__input prod-qty" data-pid="' +
           esc(line.productId) +
-          '" type="number" inputmode="numeric" min="0" value="' +
-          esc(line.quantity) +
-          '" /></label>' +
+          '" type="number" inputmode="numeric" min="0" value="0" /></label>' +
           '</div>'
       }
       if (!lines.length) body += '<div class="row empty">Sin líneas.</div>'
@@ -1376,6 +1552,26 @@
   function renderCaja(main, host) {
     ensureCierreState()
     renderOpeningCashCard(main, host)
+    var totalMeta = el('div', 'count-card__meta', '')
+    function paintCajaTotal() {
+      var sumSistema = 0
+      var sumContado = 0
+      var ti
+      for (ti = 0; ti < CAJA_IDS.length; ti++) {
+        var tid = CAJA_IDS[ti]
+        sumSistema += accountBalance(tid)
+        sumContado += Number(cierreCounted[tid]) || 0
+      }
+      var diff = sumContado - sumSistema
+      totalMeta.textContent =
+        'Sistema ' +
+        Lela.money(sumSistema) +
+        ' · Contado ' +
+        Lela.money(sumContado) +
+        ' · Diff ' +
+        (diff >= 0 ? '+' : '') +
+        Lela.money(diff)
+    }
     var i
     for (i = 0; i < CAJA_IDS.length; i++) {
       ;(function (id) {
@@ -1393,6 +1589,7 @@
             ' · Diff ' +
             (diff >= 0 ? '+' : '') +
             Lela.money(diff)
+          paintCajaTotal()
         }
         paintMeta()
         card.appendChild(meta)
@@ -1408,6 +1605,11 @@
         host.appendChild(card)
       })(CAJA_IDS[i])
     }
+    var totalCard = el('div', 'count-card count-card--total')
+    totalCard.appendChild(el('div', 'count-card__title', 'Total'))
+    paintCajaTotal()
+    totalCard.appendChild(totalMeta)
+    host.appendChild(totalCard)
     host.appendChild(
       el('p', 'hint', 'Los gastos se registran en Gastos (foto o manual).')
     )
