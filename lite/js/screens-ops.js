@@ -361,7 +361,14 @@
         prodList.innerHTML = ''
         var q = (posFilter || '').toLowerCase()
         var shown = 0
+        var promoNameSet = {}
         var pi
+        for (pi = 0; pi < promos.length; pi++) {
+          var pn = String(promos[pi].name || '')
+            .toLowerCase()
+            .replace(/^\s+|\s+$/g, '')
+          if (pn) promoNameSet[pn] = true
+        }
         for (pi = 0; pi < promos.length; pi++) {
           ;(function (promo) {
             var name = String(promo.name || '')
@@ -385,7 +392,7 @@
                 'div',
                 'row__meta',
                 Lela.money(promo.price) +
-                  ' · ' +
+                  ' · rebaja ' +
                   packCompLabel(promo) +
                   (qty ? ' · en carrito ' + qty : '')
               )
@@ -419,6 +426,9 @@
         for (i = 0; i < products.length; i++) {
           ;(function (p) {
             var name = String(p.name || '')
+            var nameKey = name.toLowerCase().replace(/^\s+|\s+$/g, '')
+            /* Evitar duplicado: producto “promo X” con stock propio si ya hay promo real */
+            if (promoNameSet[nameKey]) return
             if (q && name.toLowerCase().indexOf(q) === -1) return
             shown++
             var stock = stockOf(p)

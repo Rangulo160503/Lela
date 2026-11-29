@@ -392,7 +392,7 @@
       '</textarea></label>' +
       '</div>' +
       '<div class="panel" style="margin-top:0.75rem">' +
-      '<p class="hint" style="margin-top:0">¿Es promo? Al vender se rebaja el stock de un producto normal. Poné “promo” en el nombre para encontrarla rápido en caja.</p>' +
+      '<p class="hint" style="margin-top:0">Si el nombre lleva “promo”, tenés que indicar de qué producto se rebaja el stock (ej. baguette sin queso × 2). Si no, se vende como producto con stock propio y no rebaja el baguette.</p>' +
       '<label class="field"><span>Al vender, rebajar de</span>' +
       '<select id="f-rebaja-prod" class="field__input">' +
       productOptions(rebajaId) +
@@ -400,7 +400,7 @@
       '<label class="field"><span>Cantidad a rebajar</span>' +
       '<input id="f-rebaja-qty" class="field__input" type="number" min="1" value="' +
       esc(rebajaQty) +
-      '" placeholder="Ej. 8" /></label>' +
+      '" placeholder="Ej. 2" /></label>' +
       '</div>' +
       photoPreviewHtml(
         isPromo
@@ -438,6 +438,72 @@
     }
     paintMode()
 
+    function nameLooksPromo(n) {
+      return /promo/i.test(String(n || ''))
+    }
+
+    function deactivateProductById(productId, done) {
+      if (!productId) {
+        if (done) done()
+        return
+      }
+      var snap = (Lela.state && Lela.state.snapshot) || {}
+      var list = snap.products || []
+      var found = null
+      var i
+      for (i = 0; i < list.length; i++) {
+        if (list[i].id === productId) {
+          found = list[i]
+          break
+        }
+      }
+      if (!found) {
+        if (done) done()
+        return
+      }
+      Lela.post(
+        '/admin/products',
+        {
+          id: found.id,
+          name: found.name,
+          presentationName: found.presentationName || 'Unidad',
+          unitPrice: found.unitPrice,
+          physicalStock: found.physicalStock,
+          description: found.description || '',
+          photoPath: found.photoPath || null,
+          active: false,
+        },
+        function () {
+          if (done) done()
+        }
+      )
+    }
+
+    function deactivateProductsSameName(promoName, exceptId, done) {
+      var snap = (Lela.state && Lela.state.snapshot) || {}
+      var list = snap.products || []
+      var target = String(promoName || '')
+        .toLowerCase()
+        .replace(/^\s+|\s+$/g, '')
+      var pending = 0
+      var i
+      function oneDone() {
+        pending--
+        if (pending <= 0 && done) done()
+      }
+      for (i = 0; i < list.length; i++) {
+        if (!Lela.isActive(list[i])) continue
+        if (exceptId && list[i].id === exceptId) continue
+        var n = String(list[i].name || '')
+          .toLowerCase()
+          .replace(/^\s+|\s+$/g, '')
+        if (n !== target) continue
+        pending++
+        deactivateProductById(list[i].id, oneDone)
+      }
+      if (pending === 0 && done) done()
+    }
+
     Lela.$('f-save').onclick = function () {
       var name = trim(val('f-name'))
       if (!name) {
@@ -448,8 +514,11 @@
       var qty = Math.floor(num('f-rebaja-qty'))
       var asPromo = !!(rebaja && qty > 0)
 
-      if (isPromo && !asPromo) {
-        Lela.toast('Elegí de qué producto rebajar y la cantidad', 'err')
+      if ((isPromo || nameLooksPromo(name)) && !asPromo) {
+        Lela.toast(
+          'Para una promo elegí “Al vender, rebajar de” y la cantidad (ej. baguette × 2)',
+          'err'
+        )
         return
       }
 
@@ -476,11 +545,21 @@
               Lela.toast((res && res.error) || 'No se pudo guardar', 'err')
               return
             }
-            Lela.toast(
-              editing ? 'Promo actualizada' : 'Promo guardada',
-              'ok'
-            )
-            afterSave(main, Lela.screens.products)
+            function finish() {
+              Lela.toast(
+                editing ? 'Promo actualizada' : 'Promo guardada',
+                'ok'
+              )
+              afterSave(main, Lela.screens.products)
+            }
+            /* Si era un producto mal creado (stock propio), lo ocultamos */
+            if (!isPromo && editing && p.id) {
+              deactivateProductById(p.id, function () {
+                deactivateProductsSameName(name, p.id, finish)
+              })
+            } else {
+              deactivateProductsSameName(name, null, finish)
+            }
           }
         )
         return
@@ -577,7 +656,7 @@
     var promos = snap.promos || []
     var html = toolbar('Catálogo', 'Agregar', 'btn-new-product', true)
     html +=
-      '<p class="hint">Producto normal = stock propio. Promo = nombre + precio + “rebajar de” (ej. Promo 8 bonetes).</p>'
+      '<p class="hint">Producto = stock propio. Promo = nombre + precio + “rebajar de” (obligatorio si el nombre dice promo). Tocá un “promo …” mal creado, poné rebajar de baguette × 2 y Guardar.</p>'
     html +=
       '<div class="field catalog-filter">' +
       '<input id="cat-search" class="field__input" type="search" placeholder="Buscar por nombre…" value="' +
