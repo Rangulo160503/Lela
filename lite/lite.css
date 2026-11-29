@@ -410,49 +410,26 @@ table.data input, table.data select {
   background: var(--terracotta-soft); border-color: var(--line); color: var(--terracotta-deep);
 }
 
-/* Drawer = mismo modal flotante que Nueva venta (.pos-overlay / .pos-modal) */
-.drawer {
-  z-index: 55;
+/* Acciones al final del body (mismo patrón que «Registrar venta») */
+.pos-overlay__foot {
+  margin-top: 1rem;
+  padding-top: 0.25rem;
 }
-.drawer .pos-modal {
-  max-width: 34rem;
-}
-.pos-modal__foot {
-  -webkit-flex-shrink: 0;
-  flex-shrink: 0;
-  padding: 0.85rem 1rem 1.1rem;
-  border-top: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.94);
-}
-.pos-modal__foot .btn {
+.pos-overlay__foot .btn {
   width: 100%;
   margin: 0 0 0.45rem;
 }
-.pos-modal__foot .btn:last-child {
+.pos-overlay__foot .btn:last-child {
   margin-bottom: 0;
 }
-.pos-modal__foot .soft-link {
+.pos-overlay__foot .soft-link {
   display: block;
   width: 100%;
   text-align: center;
   margin-top: 0.35rem;
 }
-
-/* Compat: clases viejas de drawer apuntan al shell nuevo */
-.drawer__body {
-  -webkit-flex: 1;
-  flex: 1;
-  overflow: auto;
-  -webkit-overflow-scrolling: touch;
-}
-.drawer__foot {
-  padding: 0.85rem 1rem 1.1rem;
-  border-top: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.94);
-}
-.drawer__foot .btn {
-  width: 100%;
-  margin-bottom: 0.45rem;
+.pos-overlay__meta:empty {
+  display: none;
 }
 
 #toast-host {
@@ -1218,19 +1195,6 @@ select.field__input {
 .empty {
   padding: 1.1rem 0.25rem !important;
   line-height: 1.45;
-}
-
-.drawer__body,
-#drawer .pos-overlay__body {
-  padding: 1.05rem 1.05rem 1.35rem !important;
-}
-.drawer__foot,
-.pos-modal__foot {
-  padding: 1rem 1.05rem 1.25rem !important;
-}
-.drawer__foot .btn,
-.pos-modal__foot .btn {
-  margin-bottom: 0.55rem !important;
 }
 
 .subtabs {

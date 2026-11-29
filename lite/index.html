@@ -11,7 +11,7 @@
   <title>Panadería Lela</title>
   <link rel="icon" href="/favicon.svg" />
   <!-- Solo lite.css: lela-ds (grid/gap/clamp) rompe el layout en iOS 9 -->
-  <link rel="stylesheet" href="/lite/lite.css?v=44" />
+  <link rel="stylesheet" href="/lite/lite.css?v=46" />
 </head>
 <body>
   <div id="toast-host" aria-live="polite"></div>
@@ -101,28 +101,14 @@
     <nav id="main-nav" class="app-tabbar" aria-label="Secciones"></nav>
   </div>
 
-  <!-- Mismo shell que Nueva venta (pos-overlay + pos-modal) para Merma, Producción, Catálogo, etc. -->
-  <div id="drawer" class="pos-overlay drawer" style="display:none" aria-hidden="true">
-    <div class="pos-modal" role="dialog" aria-modal="true" id="drawer-panel">
-      <header class="pos-overlay__head">
-        <div>
-          <h2 id="drawer-title" class="pos-overlay__title">Editar</h2>
-        </div>
-        <div class="pos-overlay__acts">
-          <button type="button" id="drawer-close" class="btn btn--secondary btn--sm">Cerrar</button>
-        </div>
-      </header>
-      <div id="drawer-body" class="pos-overlay__body"></div>
-      <footer id="drawer-foot" class="pos-modal__foot"></footer>
-    </div>
-  </div>
+  <!-- Drawer se crea en JS con el mismo shell que Nueva venta (pos-overlay / pos-modal) -->
 
   <input id="file-pick" class="visually-hidden" type="file" accept="image/*" />
 
-  <script src="/lite/js/core.js?v=45"></script>
-  <script src="/lite/js/screens-ops.js?v=45"></script>
+  <script src="/lite/js/core.js?v=46"></script>
+  <script src="/lite/js/screens-ops.js?v=46"></script>
   <!-- app.js antes que admin: si admin falla, el login igual arranca -->
-  <script src="/lite/js/app.js?v=45"></script>
-  <script src="/lite/js/screens-admin.js?v=45"></script>
+  <script src="/lite/js/app.js?v=46"></script>
+  <script src="/lite/js/screens-admin.js?v=46"></script>
 </body>
 </html>

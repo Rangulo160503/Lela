@@ -314,22 +314,7 @@
     if (loginBtn) loginBtn.onclick = doLogin
     var logoutBtn = $('btn-logout')
     if (logoutBtn) logoutBtn.onclick = doLogout
-    $('drawer-close').onclick = function () {
-      Lela.closeDrawer()
-    }
-    /* Clic en el fondo oscuro (mismo gesto que venta) */
-    $('drawer').onclick = function (ev) {
-      ev = ev || window.event
-      var t = ev.target || ev.srcElement
-      if (t && t.id === 'drawer') Lela.closeDrawer()
-    }
-    var panel = $('drawer-panel')
-    if (panel) {
-      panel.onclick = function (ev) {
-        ev = ev || window.event
-        if (ev.stopPropagation) ev.stopPropagation()
-      }
-    }
+    /* Drawer/modal: openDrawer arma el mismo pos-overlay que venta y cablea Cerrar/scrim. */
     $('login-pin').onkeydown = function (e) {
       e = e || window.event
       if ((e.keyCode || e.which) === 13) doLogin()

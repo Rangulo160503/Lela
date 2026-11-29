@@ -1145,8 +1145,9 @@
       '</select></label>' +
       '<label class="field"><span>Cantidad</span><input id="merma-qty" class="field__input" type="number" inputmode="numeric" min="1" value="1" /></label>' +
       '<label class="field"><span>Motivo</span><input id="merma-reason" class="field__input" type="text" value="Producto dañado" /></label>'
-    var foot = '<button type="button" id="merma-save" class="btn btn-danger">Registrar merma</button>'
-    Lela.openDrawer('Merma', body, foot)
+    var foot =
+      '<button type="button" id="merma-save" class="btn btn--primary btn--block">Registrar merma</button>'
+    Lela.openDrawer('Merma', body, foot, 'Baja de inventario')
     Lela.$('merma-save').onclick = function () {
       var productId = Lela.$('merma-prod').value
       var quantity = Number(Lela.$('merma-qty').value)
@@ -1209,8 +1210,9 @@
       }
       if (!lines.length) body += '<div class="row empty">Sin líneas.</div>'
       body += '</div>'
-      var foot = '<button type="button" id="prod-save" class="btn btn-primary">Guardar producción</button>'
-      Lela.openDrawer('Producción', body, foot)
+      var foot =
+        '<button type="button" id="prod-save" class="btn btn--primary btn--block">Guardar producción</button>'
+      Lela.openDrawer('Producción', body, foot, 'Cantidades del día')
       Lela.$('prod-save').onclick = function () {
         var inputs = document.getElementsByClassName('prod-qty')
         var payload = []

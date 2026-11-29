@@ -258,33 +258,104 @@
     post('/uploads', { dataUrl: dataUrl, kind: kind || 'product' }, cb)
   }
 
-  function openDrawer(title, bodyHtml, footHtml) {
-    var host = $('drawer')
-    var foot = $('drawer-foot')
-    $('drawer-title').textContent = title || 'Editar'
-    $('drawer-body').innerHTML = bodyHtml || ''
-    foot.innerHTML = footHtml || ''
-    foot.style.display = footHtml ? '' : 'none'
-    /* Mismo centrado flex que Nueva venta */
-    host.style.display = 'flex'
-    host.setAttribute('aria-hidden', 'false')
-    try {
-      document.body.style.overflow = 'hidden'
-    } catch (e) {}
-  }
-
+  /** Mismo shell DOM/CSS que Nueva venta (.pos-overlay / .pos-modal). */
   function closeDrawer() {
     var host = $('drawer')
-    if (!host) return
-    host.style.display = 'none'
-    host.setAttribute('aria-hidden', 'true')
-    $('drawer-body').innerHTML = ''
-    $('drawer-foot').innerHTML = ''
+    if (host && host.parentNode) host.parentNode.removeChild(host)
     try {
       if (!document.getElementById('pos-overlay')) {
         document.body.style.overflow = ''
       }
     } catch (e2) {}
+  }
+
+  function openDrawer(title, bodyHtml, footHtml, metaText) {
+    closeDrawer()
+    if (global.Lela && typeof global.Lela.closePosOverlay === 'function') {
+      try {
+        global.Lela.closePosOverlay()
+      } catch (e0) {}
+    }
+
+    var ov = document.createElement('div')
+    ov.id = 'drawer'
+    ov.className = 'pos-overlay'
+    ov.setAttribute('aria-hidden', 'false')
+
+    var modal = document.createElement('div')
+    modal.className = 'pos-modal'
+    modal.id = 'drawer-panel'
+    modal.setAttribute('role', 'dialog')
+    modal.setAttribute('aria-modal', 'true')
+
+    var head = document.createElement('div')
+    head.className = 'pos-overlay__head'
+
+    var titleWrap = document.createElement('div')
+    var h2 = document.createElement('h2')
+    h2.id = 'drawer-title'
+    h2.className = 'pos-overlay__title'
+    h2.textContent = title || 'Editar'
+    titleWrap.appendChild(h2)
+    var meta = document.createElement('p')
+    meta.id = 'drawer-meta'
+    meta.className = 'pos-overlay__meta'
+    meta.textContent = metaText || ''
+    titleWrap.appendChild(meta)
+    head.appendChild(titleWrap)
+
+    var headActs = document.createElement('div')
+    headActs.className = 'pos-overlay__acts'
+    var closeBtn = document.createElement('button')
+    closeBtn.type = 'button'
+    closeBtn.id = 'drawer-close'
+    closeBtn.className = 'btn btn--secondary btn--sm'
+    closeBtn.textContent = 'Cerrar'
+    closeBtn.onclick = function () {
+      closeDrawer()
+    }
+    headActs.appendChild(closeBtn)
+    head.appendChild(headActs)
+    modal.appendChild(head)
+
+    /* Igual que venta: un solo body scrollable; acciones al final (sin barra foot). */
+    var body = document.createElement('div')
+    body.className = 'pos-overlay__body'
+
+    var content = document.createElement('div')
+    content.id = 'drawer-body'
+    content.innerHTML = bodyHtml || ''
+    body.appendChild(content)
+
+    var foot = document.createElement('div')
+    foot.id = 'drawer-foot'
+    foot.className = 'pos-overlay__foot'
+    if (footHtml) {
+      foot.innerHTML = footHtml
+      foot.style.display = ''
+    } else {
+      foot.innerHTML = ''
+      foot.style.display = 'none'
+    }
+    body.appendChild(foot)
+
+    modal.appendChild(body)
+    ov.appendChild(modal)
+
+    ov.onclick = function (ev) {
+      ev = ev || window.event
+      var t = ev.target || ev.srcElement
+      if (t && t.id === 'drawer') closeDrawer()
+    }
+    modal.onclick = function (ev) {
+      ev = ev || window.event
+      if (ev.stopPropagation) ev.stopPropagation()
+    }
+
+    document.body.appendChild(ov)
+    try {
+      document.body.style.overflow = 'hidden'
+    } catch (e) {}
   }
 
   var SEED_PHOTOS = {
