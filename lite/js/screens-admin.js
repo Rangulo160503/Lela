@@ -656,7 +656,7 @@
     var promos = snap.promos || []
     var html = toolbar('Catálogo', 'Agregar', 'btn-new-product', true)
     html +=
-      '<p class="hint">Producto = stock propio. Promo = nombre + precio + “rebajar de” (obligatorio si el nombre dice promo). Tocá un “promo …” mal creado, poné rebajar de baguette × 2 y Guardar.</p>'
+      '<p class="hint">Producto = stock propio. Si el nombre es tipo “promo 2 bag” o “8 bonetes”, el sistema arma sola la rebaja contra el catálogo.</p>'
     html +=
       '<div class="field catalog-filter">' +
       '<input id="cat-search" class="field__input" type="search" placeholder="Buscar por nombre…" value="' +

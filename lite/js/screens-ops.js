@@ -219,11 +219,22 @@
       setPackQty(matched.id, qty)
       return
     }
-    if (/promo/i.test(String(p.name || ''))) {
-      Lela.toast(
-        'Esa promo no tiene rebaja. En Catálogo abrila y poné “Al vender, rebajar de” (ej. baguette × 2).',
-        'err'
-      )
+    /* Productos “promo …” / “2 bag”: el servidor arma la rebaja solo; refrescamos */
+    var looksPromo =
+      /promo/i.test(String(p.name || '')) || /^\d+\s/.test(String(p.name || '').replace(/^\s+/, ''))
+    if (looksPromo) {
+      Lela.state.refreshSnapshot(function () {
+        var again = findPromoByName(p.name)
+        if (again) {
+          setPackQty(again.id, qty)
+          renderPosOverlay()
+          return
+        }
+        Lela.toast(
+          'No se pudo armar sola esa promo. Revisá que exista el producto base (ej. baguette).',
+          'err'
+        )
+      })
       return
     }
     var max = stockOf(p)

@@ -23,6 +23,10 @@ import {
 } from '../servicios/bakeryPublic.js'
 import type { RegisteredSale } from '../reglas/types.js'
 import { registerMerma } from '../reglas/registerMerma.js'
+import {
+  inferPromoFromCatalog,
+  parsePromoIntent,
+} from '../reglas/inferPromoFromCatalog.js'
 import type { ProductsRepo } from '../da/repositories/productsRepo.js'
 import type { SalesRepo } from '../da/repositories/salesRepo.js'
 
@@ -1716,6 +1720,44 @@ export function createMvpFlujo(deps: {
       const hit = rows[0]
       if (!hit || !hit.components || !hit.components.length) return null
       return hit
+    },
+
+    /**
+     * Convierte productos tipo "promo 2 bag" / "8 bonetes" en promos reales
+     * usando el catálogo (sin configuración manual).
+     */
+    autoHealPromoProducts() {
+      const products = deps.products.listActive()
+      let healed = 0
+      for (const p of products) {
+        if (!parsePromoIntent(p.name)) continue
+        const existing = this.findActivePromoByName(p.name)
+        if (existing) {
+          deps.db.prepare(`UPDATE products SET active=0 WHERE id=?`).run(p.id)
+          healed++
+          continue
+        }
+        const inferred = inferPromoFromCatalog(p.name, products)
+        if (!inferred) continue
+        this.savePromo({
+          name: String(p.name || '').trim(),
+          kind: 'promo',
+          price: Number(p.unitPrice) || 0,
+          photoPath: (p as { photoPath?: string | null }).photoPath ?? null,
+          active: true,
+          components: [
+            {
+              productId: inferred.productId,
+              quantity: inferred.qty,
+              substitutable: true,
+            },
+          ],
+        })
+        deps.db.prepare(`UPDATE products SET active=0 WHERE id=?`).run(p.id)
+        healed++
+      }
+      if (healed) notify()
+      return healed
     },
 
     savePromo(input: {

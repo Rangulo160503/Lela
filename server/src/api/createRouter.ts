@@ -67,6 +67,7 @@ export function createRouter(flujo: IAppFlujo, mvp: MvpFlujo): Router {
   })
 
   router.get('/snapshot', requireAuth, (_req, res) => {
+    mvp.autoHealPromoProducts()
     res.json({
       ...flujo.getSnapshot(),
       accounts: mvp.listAccounts(),
@@ -114,6 +115,9 @@ export function createRouter(flujo: IAppFlujo, mvp: MvpFlujo): Router {
       return
     }
 
+    /* Arma promos solas desde nombres ya cargados (promo 2 bag, 8 bonetes, …) */
+    mvp.autoHealPromoProducts()
+
     let productLines = Array.isArray(body.lines)
       ? body.lines
           .map((line) => ({
@@ -160,14 +164,6 @@ export function createRouter(flujo: IAppFlujo, mvp: MvpFlujo): Router {
           substitutions: body.substitutions,
         })
         continue
-      }
-      if (/promo/i.test(pname)) {
-        res.status(400).json({
-          ok: false,
-          error: 'promo_sin_rebaja',
-          detail: pname,
-        })
-        return
       }
       keptProductLines.push(line)
     }
