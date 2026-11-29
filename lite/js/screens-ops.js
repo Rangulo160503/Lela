@@ -195,9 +195,37 @@
     return false
   }
 
+  function findPromoByName(name) {
+    var key = String(name || '')
+      .toLowerCase()
+      .replace(/^\s+|\s+$/g, '')
+    if (!key) return null
+    var list = activePromos()
+    var i
+    for (i = 0; i < list.length; i++) {
+      var n = String(list[i].name || '')
+        .toLowerCase()
+        .replace(/^\s+|\s+$/g, '')
+      if (n === key) return list[i]
+    }
+    return null
+  }
+
   function setCartQty(productId, qty) {
     var p = findProduct(productId)
     if (!p || !Lela.isActive(p)) return
+    var matched = findPromoByName(p.name)
+    if (matched) {
+      setPackQty(matched.id, qty)
+      return
+    }
+    if (/promo/i.test(String(p.name || ''))) {
+      Lela.toast(
+        'Esa promo no tiene rebaja. En Catálogo abrila y poné “Al vender, rebajar de” (ej. baguette × 2).',
+        'err'
+      )
+      return
+    }
     var max = stockOf(p)
     var n = Math.floor(Number(qty) || 0)
     if (n <= 0) {
@@ -669,13 +697,23 @@
         Lela.post('/sales', payload, function (data) {
           sellBtn.disabled = false
           if (!data || !data.ok) {
-            Lela.toast((data && data.error) || 'No se pudo cobrar', 'err')
+            var err = (data && data.error) || 'No se pudo cobrar'
+            if (err === 'promo_sin_rebaja') {
+              Lela.toast(
+                'La promo no rebaja inventario. En Catálogo configurá “Al vender, rebajar de”.',
+                'err'
+              )
+              return
+            }
+            Lela.toast(Lela.friendlyError(err, err), 'err')
             return
           }
           var sale = data.sale || {}
           clearPosCart()
-          Lela.toast('Venta registrada. ' + Lela.money(sale.total), 'ok')
-          showCompletedSale(sale)
+          Lela.state.refreshSnapshot(function () {
+            Lela.toast('Venta registrada. ' + Lela.money(sale.total), 'ok')
+            showCompletedSale(sale)
+          })
         })
       }
       cartPanel.appendChild(sellBtn)

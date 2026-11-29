@@ -114,7 +114,7 @@ export function createRouter(flujo: IAppFlujo, mvp: MvpFlujo): Router {
       return
     }
 
-    const productLines = Array.isArray(body.lines)
+    let productLines = Array.isArray(body.lines)
       ? body.lines
           .map((line) => ({
             productId: String(line.productId ?? ''),
@@ -146,6 +146,32 @@ export function createRouter(flujo: IAppFlujo, mvp: MvpFlujo): Router {
         substitutions: body.substitutions,
       })
     }
+
+    /* Si cobraron un producto “promo …” como línea normal, redirigir a pack */
+    const keptProductLines: typeof productLines = []
+    for (const line of productLines) {
+      const brief = mvp.getProductBrief(line.productId)
+      const pname = (brief && brief.name) || ''
+      const matched = mvp.findActivePromoByName(pname)
+      if (matched) {
+        packInputs.push({
+          promoId: matched.id,
+          quantity: line.quantity,
+          substitutions: body.substitutions,
+        })
+        continue
+      }
+      if (/promo/i.test(pname)) {
+        res.status(400).json({
+          ok: false,
+          error: 'promo_sin_rebaja',
+          detail: pname,
+        })
+        return
+      }
+      keptProductLines.push(line)
+    }
+    productLines = keptProductLines
 
     if (!productLines.length && !packInputs.length) {
       res.status(400).json({ ok: false, error: 'empty_sale' })

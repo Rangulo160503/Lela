@@ -41,6 +41,9 @@
   /** Mensajes simples para la gente de la panadería (sin códigos técnicos). */
   function friendlyError(code, fallback) {
     var c = String(code || '')
+    if (c === 'promo_sin_rebaja') {
+      return 'Esa promo no tiene “rebajar de”. Configurala en Catálogo.'
+    }
     if (c === 'bad_json' || c === 'network' || c === 'timeout') {
       return 'No se pudo conectar. Probá de nuevo.'
     }

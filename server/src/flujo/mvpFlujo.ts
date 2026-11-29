@@ -1696,6 +1696,28 @@ export function createMvpFlujo(deps: {
       return row ?? null
     },
 
+    findActivePromoByName(name: string) {
+      const key = String(name || '')
+        .trim()
+        .toLowerCase()
+      if (!key) return null
+      const rows = this.listPromos().filter(
+        (p) =>
+          (p as { active?: number }).active !== 0 &&
+          String((p as { name?: string }).name || '')
+            .trim()
+            .toLowerCase() === key,
+      ) as Array<{
+        id: string
+        name: string
+        price: number
+        components: { productId: string; quantity: number }[]
+      }>
+      const hit = rows[0]
+      if (!hit || !hit.components || !hit.components.length) return null
+      return hit
+    },
+
     savePromo(input: {
       id?: string
       name: string
