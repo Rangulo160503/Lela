@@ -19,7 +19,6 @@ import { MaterialsPanel } from '../features/admin/MaterialsPanel'
 import { PhotosPanel } from '../features/admin/PhotosPanel'
 import { PrinterPanel } from '../features/admin/PrinterPanel'
 import { ProductsPanel } from '../features/admin/ProductsPanel'
-import { PromosPanel } from '../features/admin/PromosPanel'
 import { ProposalsPanel } from '../features/admin/ProposalsPanel'
 import { RecipesPanel } from '../features/admin/RecipesPanel'
 import { ShiftDashboardPanel } from '../features/admin/ShiftDashboardPanel'
@@ -48,7 +47,6 @@ export function AdminPage() {
       items: { id: string; label: string; status: string }[]
     }[]
   >([])
-  const [promos, setPromos] = useState<unknown[]>([])
   const [backups, setBackups] = useState<
     { id: string; path: string; createdAt: string; kind: string }[]
   >([])
@@ -146,14 +144,6 @@ export function AdminPage() {
           }[]
         }>('/proposals')
         setProposals(p.items)
-      }
-      if (tab === 'promos') {
-        const p = await apiGet<{ ok: true; items: unknown[] }>('/promos')
-        setPromos(p.items)
-        const prod = await apiGet<{ ok: true; products: unknown[] }>(
-          '/admin/products',
-        )
-        setProducts(prod.products)
       }
       if (tab === 'backups') {
         const b = await apiGet<{
@@ -320,25 +310,12 @@ export function AdminPage() {
           ) : null}
 
           {tab === 'promos' ? (
-            <PromosPanel
-              promos={
-                promos as {
-                  id: string
-                  name: string
-                  price: number
-                  active?: number | boolean
-                  photoPath?: string | null
-                  components?: {
-                    productId: string
-                    quantity: number
-                    substitutable?: number | boolean
-                  }[]
-                }[]
-              }
-              products={products as { id: string; name: string }[]}
-              onSaved={() => void refresh()}
-              onMessage={notify}
-            />
+            <div className="panel">
+              <p className="empty">
+                Las promos se arman en Catálogo: Agregar → nombre, precio y
+                “Al vender, rebajar de”.
+              </p>
+            </div>
           ) : null}
 
           {tab === 'photos' ? <PhotosPanel onMessage={notify} /> : null}

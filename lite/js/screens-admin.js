@@ -331,40 +331,112 @@
     })
   }
 
-  /* ---------- 2. Products ---------- */
-  function openProductDrawer(main, product) {
-    var p = product || {}
+  /* ---------- 2. Catálogo (productos + promos en la misma lista) ---------- */
+  function findProductName(productId) {
+    var snap = (Lela.state && Lela.state.snapshot) || {}
+    var products = snap.products || []
+    var i
+    for (i = 0; i < products.length; i++) {
+      if (products[i].id === productId) return products[i].name || productId
+    }
+    return productId || ''
+  }
+
+  function promoRebajaLabel(promo) {
+    var first = (promo.components && promo.components[0]) || null
+    if (!first) return 'promo'
+    return (
+      (first.quantity || 1) +
+      '× ' +
+      findProductName(first.productId)
+    )
+  }
+
+  function openProductDrawer(main, item) {
+    var p = item || {}
+    var isPromo = !!(p && p._type === 'promo')
     var editing = !!p.id
+    var first = isPromo ? (p.components && p.components[0]) || {} : {}
+    var rebajaId = first.productId || ''
+    var rebajaQty = first.quantity != null ? first.quantity : ''
+
     var body =
       '<label class="field"><span>Nombre</span>' +
       '<input id="f-name" type="text" value="' +
       esc(p.name || '') +
+      '" placeholder="Ej. Promo 8 bonetes" /></label>' +
+      '<label class="field"><span>Precio</span>' +
+      '<input id="f-price" type="number" value="' +
+      esc(
+        isPromo
+          ? p.price != null
+            ? p.price
+            : 0
+          : p.unitPrice != null
+            ? p.unitPrice
+            : 10
+      ) +
       '" /></label>' +
+      '<div id="f-normal-fields">' +
       '<label class="field"><span>Presentación</span>' +
       '<input id="f-pres" type="text" value="' +
       esc(p.presentationName || 'Unidad') +
       '" /></label>' +
-      '<div class="field-row">' +
-      '<label class="field"><span>Precio</span>' +
-      '<input id="f-price" type="number" value="' +
-      esc(p.unitPrice != null ? p.unitPrice : 10) +
-      '" /></label>' +
       '<label class="field"><span>Stock</span>' +
       '<input id="f-stock" type="number" value="' +
       esc(p.physicalStock != null ? p.physicalStock : 0) +
-      '" /></label></div>' +
+      '" /></label>' +
       '<label class="field"><span>Descripción</span>' +
       '<textarea id="f-desc">' +
       esc(p.description || '') +
       '</textarea></label>' +
-      photoPreviewHtml(Lela.productImage(p), 'f-photo-prev')
+      '</div>' +
+      '<div class="panel" style="margin-top:0.75rem">' +
+      '<p class="hint" style="margin-top:0">¿Es promo? Al vender se rebaja el stock de un producto normal. Poné “promo” en el nombre para encontrarla rápido en caja.</p>' +
+      '<label class="field"><span>Al vender, rebajar de</span>' +
+      '<select id="f-rebaja-prod" class="field__input">' +
+      productOptions(rebajaId) +
+      '</select></label>' +
+      '<label class="field"><span>Cantidad a rebajar</span>' +
+      '<input id="f-rebaja-qty" class="field__input" type="number" min="1" value="' +
+      esc(rebajaQty) +
+      '" placeholder="Ej. 8" /></label>' +
+      '</div>' +
+      photoPreviewHtml(
+        isPromo
+          ? p.photoPath || Lela.productImage({ name: p.name || 'promo' })
+          : Lela.productImage(p),
+        'f-photo-prev'
+      )
 
     Lela.openDrawer(
-      editing ? 'Editar producto' : 'Nuevo producto',
+      editing
+        ? isPromo
+          ? 'Editar · ' + (p.name || 'promo')
+          : 'Editar producto'
+        : 'Agregar',
       body,
       footSave('f-save', 'f-del', editing)
     )
     bindPhotoButton('product')
+
+    function paintMode() {
+      var rebaja = val('f-rebaja-prod')
+      var qty = num('f-rebaja-qty')
+      var asPromo = !!(rebaja && qty > 0) || isPromo
+      var block = Lela.$('f-normal-fields')
+      if (block) {
+        block.style.display = asPromo ? 'none' : ''
+      }
+    }
+    var rebajaSel = Lela.$('f-rebaja-prod')
+    var rebajaQtyEl = Lela.$('f-rebaja-qty')
+    if (rebajaSel) rebajaSel.onchange = paintMode
+    if (rebajaQtyEl) {
+      rebajaQtyEl.oninput = paintMode
+      rebajaQtyEl.onkeyup = paintMode
+    }
+    paintMode()
 
     Lela.$('f-save').onclick = function () {
       var name = trim(val('f-name'))
@@ -372,8 +444,50 @@
         Lela.toast('Nombre requerido', 'err')
         return
       }
+      var rebaja = val('f-rebaja-prod')
+      var qty = Math.floor(num('f-rebaja-qty'))
+      var asPromo = !!(rebaja && qty > 0)
+
+      if (isPromo && !asPromo) {
+        Lela.toast('Elegí de qué producto rebajar y la cantidad', 'err')
+        return
+      }
+
+      if (asPromo) {
+        Lela.post(
+          '/promos',
+          {
+            id: isPromo ? p.id : undefined,
+            name: name,
+            kind: 'promo',
+            price: num('f-price'),
+            photoPath: val('f-photo') || null,
+            active: true,
+            components: [
+              {
+                productId: rebaja,
+                quantity: qty,
+                substitutable: true,
+              },
+            ],
+          },
+          function (res) {
+            if (!res || res.ok === false) {
+              Lela.toast((res && res.error) || 'No se pudo guardar', 'err')
+              return
+            }
+            Lela.toast(
+              editing ? 'Promo actualizada' : 'Promo guardada',
+              'ok'
+            )
+            afterSave(main, Lela.screens.products)
+          }
+        )
+        return
+      }
+
       var payload = {
-        id: p.id,
+        id: isPromo ? undefined : p.id,
         name: name,
         presentationName: trim(val('f-pres')) || 'Unidad',
         unitPrice: num('f-price'),
@@ -396,12 +510,38 @@
       Lela.$('f-del').onclick = function () {
         Lela.confirmSoft(
           {
-            title: 'Eliminar producto',
-            body: 'Se ocultará del catálogo.',
+            title: isPromo ? '¿Eliminar promo?' : '¿Eliminar producto?',
+            body: 'Se ocultará del catálogo y de la venta.',
             confirmLabel: 'Eliminar',
             danger: true,
           },
           function () {
+            if (isPromo) {
+              Lela.post(
+                '/promos',
+                {
+                  id: p.id,
+                  name: p.name,
+                  kind: p.kind || 'promo',
+                  price: Number(p.price) || 0,
+                  photoPath: p.photoPath || null,
+                  active: false,
+                  components: p.components || [],
+                },
+                function (res) {
+                  if (!res || res.ok === false) {
+                    Lela.toast(
+                      (res && res.error) || 'No se pudo eliminar',
+                      'err'
+                    )
+                    return
+                  }
+                  Lela.toast('Promo eliminada', 'ok')
+                  afterSave(main, Lela.screens.products)
+                }
+              )
+              return
+            }
             Lela.post(
               '/admin/products',
               {
@@ -434,7 +574,10 @@
   Lela.screens.products = function (main) {
     var snap = (Lela.state && Lela.state.snapshot) || {}
     var products = snap.products || []
-    var html = toolbar('Productos', 'Agregar', 'btn-new-product', true)
+    var promos = snap.promos || []
+    var html = toolbar('Catálogo', 'Agregar', 'btn-new-product', true)
+    html +=
+      '<p class="hint">Producto normal = stock propio. Promo = nombre + precio + “rebajar de” (ej. Promo 8 bonetes).</p>'
     html +=
       '<div class="field catalog-filter">' +
       '<input id="cat-search" class="field__input" type="search" placeholder="Buscar por nombre…" value="' +
@@ -443,9 +586,22 @@
       '</div>'
     var rows = []
     var i
+    for (i = 0; i < promos.length; i++) {
+      if (!Lela.isActive(promos[i])) continue
+      rows.push({
+        _type: 'promo',
+        id: promos[i].id,
+        name: promos[i].name,
+        price: promos[i].price,
+        unitPrice: promos[i].price,
+        photoPath: promos[i].photoPath,
+        components: promos[i].components || [],
+        kind: promos[i].kind || 'promo',
+      })
+    }
     for (i = 0; i < products.length; i++) {
       if (!Lela.isActive(products[i])) continue
-      rows.push(products[i])
+      rows.push({ _type: 'product', product: products[i] })
     }
     html += '<div class="list" id="cat-list"></div>'
     setHtml(main, html)
@@ -458,25 +614,38 @@
       var shown = 0
       var j
       for (j = 0; j < rows.length; j++) {
-        ;(function (p) {
+        ;(function (row) {
+          var isPromo = row._type === 'promo'
+          var p = isPromo ? row : row.product
           var name = String(p.name || '')
           if (q && name.toLowerCase().indexOf(q) === -1) return
           shown++
+          var meta = isPromo
+            ? Lela.money(p.price != null ? p.price : p.unitPrice) +
+              ' · promo · ' +
+              promoRebajaLabel(p)
+            : Lela.money(p.unitPrice) +
+              ' · stock ' +
+              (p.physicalStock != null ? p.physicalStock : 0)
           out +=
-            '<div class="row row--tap" data-id="' +
+            '<div class="row row--tap" data-kind="' +
+            (isPromo ? 'promo' : 'product') +
+            '" data-id="' +
             esc(p.id) +
             '">' +
             '<div class="row__thumb" style="background-image:url(' +
-            esc(Lela.productImage(p)) +
+            esc(
+              isPromo
+                ? p.photoPath || Lela.productImage({ name: name })
+                : Lela.productImage(p)
+            ) +
             ')"' +
             '></div>' +
             '<div class="row__name">' +
             esc(name) +
             '</div>' +
             '<div class="row__meta">' +
-            esc(Lela.money(p.unitPrice)) +
-            ' · stock ' +
-            esc(p.physicalStock != null ? p.physicalStock : 0) +
+            esc(meta) +
             '</div></div>'
         })(rows[j])
       }
@@ -497,12 +666,22 @@
         ;(function (el) {
           el.onclick = function () {
             var id = el.getAttribute('data-id')
+            var kind = el.getAttribute('data-kind')
             var found = null
             var k
-            for (k = 0; k < products.length; k++) {
-              if (products[k].id === id) {
-                found = products[k]
-                break
+            if (kind === 'promo') {
+              for (k = 0; k < rows.length; k++) {
+                if (rows[k]._type === 'promo' && rows[k].id === id) {
+                  found = rows[k]
+                  break
+                }
+              }
+            } else {
+              for (k = 0; k < products.length; k++) {
+                if (products[k].id === id) {
+                  found = products[k]
+                  break
+                }
               }
             }
             if (found) openProductDrawer(main, found)
@@ -683,19 +862,8 @@
   }
 
   Lela.screens.promos = function (main) {
-    var snap = (Lela.state && Lela.state.snapshot) || {}
-    if (snap.promos && snap.promos.length) {
-      renderPromosList(main, snap.promos)
-      return
-    }
-    setHtml(main, toolbar('Combos') + '<p class="empty">Cargando…</p>')
-    Lela.get('/promos', function (data) {
-      if (!data || data.ok === false) {
-        setHtml(main, toolbar('Combos') + emptyMsg('No se pudieron cargar combos.'))
-        return
-      }
-      renderPromosList(main, data.items || [])
-    })
+    /* Sin apartado Combos: se crean desde Catálogo */
+    Lela.screens.products(main)
   }
 
   /* ---------- 4. Materials ---------- */

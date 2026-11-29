@@ -4,7 +4,6 @@
   var $ = Lela.$
   var CFG_TABS = [
     { id: 'products', label: 'Catálogo', hash: '#/cfg/products' },
-    { id: 'promos', label: 'Combos', hash: '#/cfg/promos' },
     { id: 'materials', label: 'Materia prima', hash: '#/cfg/materials' },
     { id: 'recipes', label: 'Recetas', hash: '#/cfg/recipes' },
     { id: 'photos', label: 'Fotos', hash: '#/cfg/photos' },
@@ -220,7 +219,7 @@
       else if (hash === '#/cierre') screen = screens.cierre
       else if (hash === '#/dash') screen = screens.dash
       else if (hash === '#/cfg/products') screen = screens.products
-      else if (hash === '#/cfg/promos') screen = screens.promos
+      else if (hash === '#/cfg/promos') screen = screens.products
       else if (hash === '#/cfg/materials') screen = screens.materials
       else if (hash === '#/cfg/recipes') screen = screens.recipes
       else if (hash === '#/cfg/photos') screen = screens.photos

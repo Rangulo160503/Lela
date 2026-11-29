@@ -31,7 +31,6 @@ export const DASHBOARD_ITEMS: AdminNavItem[] = [
 
 export const CONFIG_ITEMS: AdminNavItem[] = [
   { id: 'products', label: 'Catálogo', path: '/admin/config/catalogo' },
-  { id: 'promos', label: 'Combos', path: '/admin/config/combos' },
   { id: 'materials', label: 'Materia prima', path: '/admin/config/materia-prima' },
   { id: 'recipes', label: 'Recetas', path: '/admin/config/recetas' },
   { id: 'photos', label: 'Fotos', path: '/admin/config/fotos' },
@@ -53,7 +52,8 @@ const PATH_ALIASES: Record<string, string> = {
   '/admin/config/': '/admin/config/catalogo',
   '/admin/catalogo': '/admin/config/catalogo',
   '/admin/config/catalogo': '/admin/config/catalogo',
-  '/admin/combos': '/admin/config/combos',
+  '/admin/combos': '/admin/config/catalogo',
+  '/admin/config/combos': '/admin/config/catalogo',
   '/admin/caja': '/admin',
   '/admin/config/caja': '/admin',
   '/admin/products': '/admin/config/catalogo',

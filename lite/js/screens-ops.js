@@ -385,7 +385,7 @@
                 'div',
                 'row__meta',
                 Lela.money(promo.price) +
-                  ' · pack · ' +
+                  ' · ' +
                   packCompLabel(promo) +
                   (qty ? ' · en carrito ' + qty : '')
               )
