@@ -7,6 +7,7 @@ type ProductRow = {
   physical_stock: number
   unit_price: number
   photo_path: string | null
+  family_id: string | null
 }
 
 function mapProduct(row: ProductRow): Product {
@@ -16,6 +17,7 @@ function mapProduct(row: ProductRow): Product {
     physicalStock: row.physical_stock,
     unitPrice: row.unit_price,
     photoPath: row.photo_path,
+    familyId: row.family_id,
   }
 }
 
@@ -24,7 +26,7 @@ export function createProductsRepo(db: AppDatabase) {
     listActive(): Product[] {
       return db
         .prepare(
-          `SELECT id, name, physical_stock, unit_price, photo_path
+          `SELECT id, name, physical_stock, unit_price, photo_path, family_id
            FROM products WHERE active = 1 ORDER BY name COLLATE NOCASE`,
         )
         .all()

@@ -809,6 +809,62 @@ table.data input, table.data select {
   border-color: rgba(90, 60, 40, 0.16);
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
 }
+/* POS por familias — cuadritos táctiles (estilo caja clásica) */
+.pos-modal--tiles {
+  max-width: 44rem;
+}
+.pos-tile-grid {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-wrap: wrap;
+  flex-wrap: wrap;
+  margin: 0 -0.3rem;
+}
+.pos-tile {
+  -webkit-box-sizing: border-box;
+  box-sizing: border-box;
+  width: 31%;
+  margin: 0.35% 1.16% 0.7%;
+  min-height: 5.6rem;
+  padding: 0.65rem 0.55rem;
+  border: 0;
+  border-radius: 0.55rem;
+  background: #6f9e3e;
+  color: #fff;
+  text-align: center;
+  font-family: var(--font);
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  box-shadow: 0 2px 0 rgba(42, 28, 18, 0.18);
+}
+.pos-tile--item {
+  background: #5f8f4a;
+}
+.pos-tile.is-disabled {
+  opacity: 0.45;
+}
+.pos-tile__name {
+  display: block;
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.2;
+  word-wrap: break-word;
+}
+.pos-tile__meta {
+  display: block;
+  margin-top: 0.4rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  opacity: 0.95;
+}
+@media (max-width: 520px) {
+  .pos-tile {
+    width: 47%;
+    margin: 0.4% 1.5% 0.85%;
+  }
+}
 .soft-link {
   display: inline-block;
   margin: 0.35rem 0 0;

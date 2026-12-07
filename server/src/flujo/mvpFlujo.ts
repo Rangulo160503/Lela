@@ -27,6 +27,10 @@ import {
   inferPromoFromCatalog,
   parsePromoIntent,
 } from '../reglas/inferPromoFromCatalog.js'
+import {
+  DEFAULT_PRODUCT_FAMILIES,
+  inferFamilyId,
+} from '../reglas/inferProductFamily.js'
 import type { ProductsRepo } from '../da/repositories/productsRepo.js'
 import type { SalesRepo } from '../da/repositories/salesRepo.js'
 
@@ -221,16 +225,32 @@ export function createMvpFlujo(deps: {
       presentationName?: string
       active?: boolean
       photoPath?: string | null
+      familyId?: string | null
       actorId?: string
     }) {
+      this.ensureProductFamilies()
       const id = input.id ?? randomUUID()
       const existing = deps.products.listActive().find((p) => p.id === id)
       const all = deps.db
-        .prepare(`SELECT id, unit_price, name, physical_stock FROM products WHERE id=?`)
+        .prepare(
+          `SELECT id, unit_price, name, physical_stock, family_id FROM products WHERE id=?`,
+        )
         .get(id) as
-        | { id: string; unit_price: number; name: string; physical_stock: number }
+        | {
+            id: string
+            unit_price: number
+            name: string
+            physical_stock: number
+            family_id: string | null
+          }
         | undefined
       const now = new Date().toISOString()
+      let familyId = all?.family_id ?? null
+      if (input.familyId !== undefined) {
+        familyId = input.familyId || inferFamilyId(input.name)
+      } else if (!familyId) {
+        familyId = inferFamilyId(input.name)
+      }
       if (all) {
         if (all.unit_price !== input.unitPrice) {
           deps.db.prepare(
@@ -248,7 +268,8 @@ export function createMvpFlujo(deps: {
         }
         deps.db.prepare(
           `UPDATE products SET name=?, unit_price=?, physical_stock=COALESCE(?, physical_stock),
-            description=?, presentation_name=?, active=?, photo_path=COALESCE(?, photo_path), updated_at=?
+            description=?, presentation_name=?, active=?, photo_path=COALESCE(?, photo_path),
+            family_id=?, updated_at=?
            WHERE id=?`,
         ).run(
           input.name,
@@ -258,13 +279,14 @@ export function createMvpFlujo(deps: {
           input.presentationName ?? 'Unidad',
           input.active === false ? 0 : 1,
           input.photoPath ?? null,
+          familyId,
           now,
           id,
         )
       } else {
         deps.db.prepare(
-          `INSERT INTO products (id, name, physical_stock, unit_price, active, updated_at, description, presentation_name, photo_path)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO products (id, name, physical_stock, unit_price, active, updated_at, description, presentation_name, photo_path, family_id)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         ).run(
           id,
           input.name,
@@ -275,6 +297,7 @@ export function createMvpFlujo(deps: {
           input.description ?? '',
           input.presentationName ?? 'Unidad',
           input.photoPath ?? null,
+          familyId,
         )
       }
       void existing
@@ -286,10 +309,99 @@ export function createMvpFlujo(deps: {
       return deps.db
         .prepare(
           `SELECT id, name, physical_stock as physicalStock, unit_price as unitPrice,
-                  active, description, presentation_name as presentationName, photo_path as photoPath
+                  active, description, presentation_name as presentationName, photo_path as photoPath,
+                  family_id as familyId
            FROM products ORDER BY name COLLATE NOCASE`,
         )
         .all()
+    },
+
+    listFamilies() {
+      this.ensureProductFamilies()
+      return deps.db
+        .prepare(
+          `SELECT id, name, sort_order as sortOrder, color, photo_path as photoPath, active
+           FROM product_families
+           WHERE active = 1
+           ORDER BY sort_order ASC, name COLLATE NOCASE`,
+        )
+        .all()
+    },
+
+    upsertFamily(input: {
+      id?: string
+      name: string
+      sortOrder?: number
+      color?: string | null
+      photoPath?: string | null
+      active?: boolean
+    }) {
+      const name = String(input.name || '').trim()
+      if (!name) return { ok: false as const, error: 'name_required' }
+      const id = input.id || `fam-${randomUUID().slice(0, 8)}`
+      const now = new Date().toISOString()
+      const existing = deps.db
+        .prepare(`SELECT id FROM product_families WHERE id=?`)
+        .get(id) as { id: string } | undefined
+      if (existing) {
+        deps.db
+          .prepare(
+            `UPDATE product_families SET name=?, sort_order=COALESCE(?, sort_order),
+              color=COALESCE(?, color), photo_path=COALESCE(?, photo_path),
+              active=? WHERE id=?`,
+          )
+          .run(
+            name,
+            input.sortOrder ?? null,
+            input.color ?? null,
+            input.photoPath ?? null,
+            input.active === false ? 0 : 1,
+            id,
+          )
+      } else {
+        deps.db
+          .prepare(
+            `INSERT INTO product_families (id, name, sort_order, color, photo_path, active, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          )
+          .run(
+            id,
+            name,
+            input.sortOrder ?? 50,
+            input.color ?? '#6f9e3e',
+            input.photoPath ?? null,
+            input.active === false ? 0 : 1,
+            now,
+          )
+      }
+      notify()
+      return { ok: true as const, id }
+    },
+
+    /** Crea familias base y asigna family_id a productos sin familia. */
+    ensureProductFamilies() {
+      const now = new Date().toISOString()
+      const insert = deps.db.prepare(
+        `INSERT OR IGNORE INTO product_families (id, name, sort_order, color, photo_path, active, created_at)
+         VALUES (?, ?, ?, ?, NULL, 1, ?)`,
+      )
+      for (const fam of DEFAULT_PRODUCT_FAMILIES) {
+        insert.run(fam.id, fam.name, fam.sortOrder, fam.color, now)
+      }
+      const orphan = deps.db
+        .prepare(
+          `SELECT id, name FROM products
+           WHERE active = 1 AND (family_id IS NULL OR family_id = '')`,
+        )
+        .all() as { id: string; name: string }[]
+      if (!orphan.length) return
+      const upd = deps.db.prepare(`UPDATE products SET family_id=? WHERE id=?`)
+      const tx = deps.db.transaction(() => {
+        for (const row of orphan) {
+          upd.run(inferFamilyId(row.name), row.id)
+        }
+      })
+      tx()
     },
 
     /** Catálogo público (vitrina): sin stock ni flags internos. */

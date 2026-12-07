@@ -5,6 +5,17 @@ export type Product = {
   unitPrice: number
   /** Ruta pública local, p. ej. /images/products/pan.jpg */
   photoPath?: string | null
+  /** Familia POS (cuadrito); opcional hasta auto-asignar */
+  familyId?: string | null
+}
+
+export type ProductFamily = {
+  id: string
+  name: string
+  sortOrder: number
+  color?: string | null
+  photoPath?: string | null
+  active?: boolean
 }
 
 export type SaleError =

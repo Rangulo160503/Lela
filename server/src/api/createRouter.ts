@@ -68,11 +68,13 @@ export function createRouter(flujo: IAppFlujo, mvp: MvpFlujo): Router {
 
   router.get('/snapshot', requireAuth, (_req, res) => {
     mvp.autoHealPromoProducts()
+    mvp.ensureProductFamilies()
     res.json({
       ...flujo.getSnapshot(),
       accounts: mvp.listAccounts(),
       openShift: mvp.getOpenShift(),
       promos: mvp.listPromos().filter((p) => (p as { active?: number }).active !== 0),
+      families: mvp.listFamilies(),
     })
   })
 
@@ -392,6 +394,13 @@ export function createRouter(flujo: IAppFlujo, mvp: MvpFlujo): Router {
   })
   router.post('/admin/products', requireAuth, (req: AuthedRequest, res) => {
     res.json(mvp.upsertProduct({ ...req.body, actorId: req.user?.id }))
+  })
+
+  router.get('/admin/families', requireAuth, (_req, res) => {
+    res.json({ ok: true, families: mvp.listFamilies() })
+  })
+  router.post('/admin/families', requireAuth, (req: AuthedRequest, res) => {
+    res.json(mvp.upsertFamily(req.body))
   })
 
   router.get('/raw-materials', requireAuth, (_req, res) => {

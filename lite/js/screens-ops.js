@@ -15,7 +15,9 @@
   var posFilter = ''
   var posMethod = 'efectivo'
   var posAmount = ''
-  var posStep = 'catalog'
+  /* families → products → cart */
+  var posStep = 'families'
+  var posFamilyId = ''
   var posHostMain = null
 
   var cierreSection = 'caja'
@@ -303,9 +305,60 @@
     return s
   }
 
+  function activeFamilies() {
+    var list = snap().families || []
+    var out = []
+    var i
+    for (i = 0; i < list.length; i++) {
+      if (list[i] && list[i].active !== 0) out.push(list[i])
+    }
+    return out
+  }
+
+  function findFamily(id) {
+    var list = activeFamilies()
+    var i
+    for (i = 0; i < list.length; i++) {
+      if (list[i].id === id) return list[i]
+    }
+    return null
+  }
+
+  function productFamilyId(p) {
+    return (p && (p.familyId || p.family_id)) || 'fam-otros'
+  }
+
+  function promoFamilyId(promo) {
+    var name = String((promo && promo.name) || '')
+    if (/promo/i.test(name)) return 'fam-promos'
+    var comps = (promo && promo.components) || []
+    if (comps.length) {
+      var base = findProduct(comps[0].productId)
+      if (base) return productFamilyId(base)
+    }
+    return 'fam-promos'
+  }
+
+  function familyItemCount(familyId, products, promos, promoNameSet) {
+    var n = 0
+    var i
+    for (i = 0; i < products.length; i++) {
+      var nameKey = String(products[i].name || '')
+        .toLowerCase()
+        .replace(/^\s+|\s+$/g, '')
+      if (promoNameSet[nameKey]) continue
+      if (productFamilyId(products[i]) === familyId) n++
+    }
+    for (i = 0; i < promos.length; i++) {
+      if (promoFamilyId(promos[i]) === familyId) n++
+    }
+    return n
+  }
+
   function openPosOverlay() {
     clearPosCart()
-    posStep = 'catalog'
+    posStep = 'families'
+    posFamilyId = ''
     posFilter = ''
     renderPosOverlay()
   }
@@ -314,29 +367,59 @@
     closePosOverlay()
     var products = activeProducts()
     var promos = activePromos()
+    var families = activeFamilies()
     var total = cartTotal()
     if (posAmount === '' || posAmount == null) posAmount = String(total)
 
     var ov = el('div', 'pos-overlay')
     ov.id = 'pos-overlay'
-    var modal = el('div', 'pos-modal')
+    var modal = el(
+      'div',
+      posStep === 'cart' ? 'pos-modal' : 'pos-modal pos-modal--tiles'
+    )
 
     var head = el('div', 'pos-overlay__head')
     var titleWrap = el('div', null)
-    titleWrap.appendChild(el('h2', 'pos-overlay__title', 'Nueva venta'))
-    titleWrap.appendChild(
-      el(
-        'p',
-        'pos-overlay__meta',
-        cartHasItems()
-          ? 'Total ' + Lela.money(total)
-          : 'Catálogo y cobro'
-      )
-    )
+    var fam = posFamilyId ? findFamily(posFamilyId) : null
+    var headTitle = 'Nueva venta'
+    var headMeta = cartHasItems()
+      ? 'Total ' + Lela.money(total)
+      : 'Elegí una familia'
+    if (posStep === 'products' && fam) {
+      headTitle = fam.name || 'Familia'
+      headMeta = cartHasItems()
+        ? 'Total ' + Lela.money(total)
+        : 'Tocá un producto'
+    } else if (posStep === 'cart') {
+      headTitle = 'Cobrar'
+      headMeta = 'Total ' + Lela.money(total)
+    }
+    titleWrap.appendChild(el('h2', 'pos-overlay__title', headTitle))
+    titleWrap.appendChild(el('p', 'pos-overlay__meta', headMeta))
     head.appendChild(titleWrap)
 
     var headActs = el('div', 'pos-overlay__acts')
-    if (posStep === 'catalog') {
+    if (posStep === 'products') {
+      var backFam = el('button', 'btn btn--ghost btn--sm', 'Familias')
+      backFam.type = 'button'
+      backFam.onclick = function () {
+        posStep = 'families'
+        posFamilyId = ''
+        posFilter = ''
+        renderPosOverlay()
+      }
+      headActs.appendChild(backFam)
+    }
+    if (posStep === 'cart') {
+      var backCat = el('button', 'btn btn--ghost btn--sm', 'Familias')
+      backCat.type = 'button'
+      backCat.onclick = function () {
+        posStep = 'families'
+        posFamilyId = ''
+        renderPosOverlay()
+      }
+      headActs.appendChild(backCat)
+    } else {
       var toCart = el('button', 'btn btn--primary btn--sm', 'Cobrar')
       toCart.type = 'button'
       toCart.disabled = !cartHasItems()
@@ -350,14 +433,6 @@
         renderPosOverlay()
       }
       headActs.appendChild(toCart)
-    } else {
-      var back = el('button', 'btn btn--ghost btn--sm', 'Catálogo')
-      back.type = 'button'
-      back.onclick = function () {
-        posStep = 'catalog'
-        renderPosOverlay()
-      }
-      headActs.appendChild(back)
     }
     var closeBtn = el('button', 'btn btn--secondary btn--sm', 'Cerrar')
     closeBtn.type = 'button'
@@ -371,7 +446,7 @@
 
     var body = el('div', 'pos-overlay__body')
 
-    if (posStep === 'catalog') {
+    if (posStep === 'families' || posStep === 'products') {
       var searchRow = el('div', 'field pos-search')
       var search = document.createElement('input')
       search.type = 'search'
@@ -391,74 +466,104 @@
       searchRow.appendChild(search)
       body.appendChild(searchRow)
 
-      var prodPanel = el('div', 'panel')
-      prodPanel.appendChild(el('h2', 'h2', 'Productos'))
-      var prodList = el('div', 'list')
-      prodList.id = 'pos-prod-list'
+      var tileHost = el('div', 'pos-tile-grid')
+      tileHost.id = 'pos-tile-grid'
+      body.appendChild(tileHost)
 
-      function paintPosProducts() {
-        prodList.innerHTML = ''
+      var promoNameSet = {}
+      var pi
+      for (pi = 0; pi < promos.length; pi++) {
+        var pn = String(promos[pi].name || '')
+          .toLowerCase()
+          .replace(/^\s+|\s+$/g, '')
+        if (pn) promoNameSet[pn] = true
+      }
+
+      function paintPosTiles() {
+        tileHost.innerHTML = ''
         var q = (posFilter || '').toLowerCase()
-        var shown = 0
-        var promoNameSet = {}
-        var pi
-        for (pi = 0; pi < promos.length; pi++) {
-          var pn = String(promos[pi].name || '')
-            .toLowerCase()
-            .replace(/^\s+|\s+$/g, '')
-          if (pn) promoNameSet[pn] = true
+        var searching = !!q
+
+        if (posStep === 'families' && !searching) {
+          var shownFam = 0
+          var fi
+          for (fi = 0; fi < families.length; fi++) {
+            ;(function (family) {
+              var count = familyItemCount(
+                family.id,
+                products,
+                promos,
+                promoNameSet
+              )
+              if (!count && family.id !== 'fam-otros') return
+              shownFam++
+              var tile = el('button', 'pos-tile pos-tile--family', '')
+              tile.type = 'button'
+              tile.style.backgroundColor = family.color || '#6f9e3e'
+              tile.appendChild(
+                el('span', 'pos-tile__name', family.name || 'Familia')
+              )
+              tile.appendChild(
+                el(
+                  'span',
+                  'pos-tile__meta',
+                  count ? count + ' ítems' : 'Vacía'
+                )
+              )
+              tile.onclick = function () {
+                posFamilyId = family.id
+                posStep = 'products'
+                posFilter = ''
+                renderPosOverlay()
+              }
+              tileHost.appendChild(tile)
+            })(families[fi])
+          }
+          if (!shownFam) {
+            tileHost.appendChild(
+              el('div', 'row empty', 'Todavía no hay familias con productos.')
+            )
+          }
+          return
         }
+
+        /* Productos (familia o búsqueda global) */
+        var shown = 0
         for (pi = 0; pi < promos.length; pi++) {
           ;(function (promo) {
             var name = String(promo.name || '')
             if (q && name.toLowerCase().indexOf(q) === -1) return
+            if (
+              !searching &&
+              posStep === 'products' &&
+              promoFamilyId(promo) !== posFamilyId
+            ) {
+              return
+            }
             shown++
             var avail = packAvailableQty(promo)
             var qty = posPackCart[promo.id] || 0
-            var row = el('div', 'row row--line')
-            var thumb = el('div', 'row__thumb')
-            var promoImg =
-              promo.photoPath ||
-              Lela.productImage({ name: promo.name || 'pack' }) ||
-              '/images/pastry.jpg'
-            thumb.style.backgroundImage =
-              'url("' + String(promoImg).replace(/"/g, '') + '")'
-            var left = document.createElement('div')
-            left.className = 'row__body'
-            left.appendChild(el('div', 'row__name', name))
-            left.appendChild(
+            var tile = el('button', 'pos-tile pos-tile--item', '')
+            tile.type = 'button'
+            if (avail <= 0) tile.className += ' is-disabled'
+            tile.appendChild(el('span', 'pos-tile__name', name))
+            tile.appendChild(
               el(
-                'div',
-                'row__meta',
-                Lela.money(promo.price) +
-                  ' · rebaja ' +
-                  packCompLabel(promo) +
-                  (qty ? ' · en carrito ' + qty : '')
+                'span',
+                'pos-tile__meta',
+                Lela.money(promo.price) + (qty ? ' · ×' + qty : '')
               )
             )
-            var act = el('div', 'row__act')
-            var minus = el('button', 'btn btn-sm btn-ghost', '−')
-            minus.type = 'button'
-            minus.onclick = function () {
-              setPackQty(promo.id, (posPackCart[promo.id] || 0) - 1)
+            tile.onclick = function () {
+              if (avail <= 0 || qty >= avail) {
+                Lela.toast('Sin stock para el pack', 'err')
+                return
+              }
+              setPackQty(promo.id, qty + 1)
               posAmount = ''
               renderPosOverlay()
             }
-            var plus = el('button', 'btn btn-sm btn-secondary', '+')
-            plus.type = 'button'
-            plus.disabled = avail <= 0 || qty >= avail
-            plus.onclick = function () {
-              setPackQty(promo.id, (posPackCart[promo.id] || 0) + 1)
-              posAmount = ''
-              renderPosOverlay()
-            }
-            act.appendChild(minus)
-            act.appendChild(document.createTextNode(' '))
-            act.appendChild(plus)
-            row.appendChild(thumb)
-            row.appendChild(left)
-            row.appendChild(act)
-            prodList.appendChild(row)
+            tileHost.appendChild(tile)
           })(promos[pi])
         }
         var i
@@ -466,68 +571,53 @@
           ;(function (p) {
             var name = String(p.name || '')
             var nameKey = name.toLowerCase().replace(/^\s+|\s+$/g, '')
-            /* Evitar duplicado: producto “promo X” con stock propio si ya hay promo real */
             if (promoNameSet[nameKey]) return
             if (q && name.toLowerCase().indexOf(q) === -1) return
+            if (
+              !searching &&
+              posStep === 'products' &&
+              productFamilyId(p) !== posFamilyId
+            ) {
+              return
+            }
             shown++
             var stock = stockOf(p)
             var qty = posCart[p.id] || 0
-            var row = el('div', 'row row--line')
-            var thumb = el('div', 'row__thumb')
-            thumb.style.backgroundImage =
-              'url("' + Lela.productImage(p).replace(/"/g, '') + '")'
-            var left = document.createElement('div')
-            left.className = 'row__body'
-            left.appendChild(el('div', 'row__name', name))
-            left.appendChild(
+            var tile = el('button', 'pos-tile pos-tile--item', '')
+            tile.type = 'button'
+            if (stock <= 0) tile.className += ' is-disabled'
+            tile.appendChild(el('span', 'pos-tile__name', name))
+            tile.appendChild(
               el(
-                'div',
-                'row__meta',
-                Lela.money(p.unitPrice) +
-                  ' · stock ' +
-                  stock +
-                  (qty ? ' · en carrito ' + qty : '')
+                'span',
+                'pos-tile__meta',
+                Lela.money(p.unitPrice) + (qty ? ' · ×' + qty : '')
               )
             )
-            var act = el('div', 'row__act')
-            var minus = el('button', 'btn btn-sm btn-ghost', '−')
-            minus.type = 'button'
-            minus.onclick = function () {
-              setCartQty(p.id, (posCart[p.id] || 0) - 1)
+            tile.onclick = function () {
+              if (stock <= 0 || qty >= stock) {
+                Lela.toast('Stock insuficiente', 'err')
+                return
+              }
+              setCartQty(p.id, qty + 1)
               posAmount = ''
               renderPosOverlay()
             }
-            var plus = el('button', 'btn btn-sm btn-secondary', '+')
-            plus.type = 'button'
-            plus.disabled = stock <= 0 || qty >= stock
-            plus.onclick = function () {
-              setCartQty(p.id, (posCart[p.id] || 0) + 1)
-              posAmount = ''
-              renderPosOverlay()
-            }
-            act.appendChild(minus)
-            act.appendChild(document.createTextNode(' '))
-            act.appendChild(plus)
-            row.appendChild(thumb)
-            row.appendChild(left)
-            row.appendChild(act)
-            prodList.appendChild(row)
+            tileHost.appendChild(tile)
           })(products[i])
         }
         if (!shown) {
-          prodList.appendChild(el('div', 'row empty', 'Sin productos.'))
+          tileHost.appendChild(el('div', 'row empty', 'Sin productos.'))
         }
       }
 
       function onPosSearch() {
         posFilter = search.value || ''
-        paintPosProducts()
+        paintPosTiles()
       }
       search.oninput = onPosSearch
       search.onkeyup = onPosSearch
-      paintPosProducts()
-      prodPanel.appendChild(prodList)
-      body.appendChild(prodPanel)
+      paintPosTiles()
     } else {
       var cartPanel = el('div', 'panel')
       cartPanel.appendChild(el('h2', 'h2', 'Carrito'))

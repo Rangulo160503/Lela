@@ -171,6 +171,25 @@
     return html
   }
 
+  function familyOptions(selectedId) {
+    var snap = (Lela.state && Lela.state.snapshot) || {}
+    var families = snap.families || []
+    var html = '<option value="">— auto —</option>'
+    var i
+    for (i = 0; i < families.length; i++) {
+      if (families[i].active === 0) continue
+      html +=
+        '<option value="' +
+        esc(families[i].id) +
+        '"' +
+        (families[i].id === selectedId ? ' selected' : '') +
+        '>' +
+        esc(families[i].name) +
+        '</option>'
+    }
+    return html
+  }
+
   function findProduct(id) {
     var snap = (Lela.state && Lela.state.snapshot) || {}
     var products = snap.products || []
@@ -378,6 +397,10 @@
       ) +
       '" /></label>' +
       '<div id="f-normal-fields">' +
+      '<label class="field"><span>Familia (cuadrito POS)</span>' +
+      '<select id="f-family" class="field__input">' +
+      familyOptions(p.familyId || p.family_id || '') +
+      '</select></label>' +
       '<label class="field"><span>Presentación</span>' +
       '<input id="f-pres" type="text" value="' +
       esc(p.presentationName || 'Unidad') +
@@ -573,6 +596,7 @@
         physicalStock: num('f-stock'),
         description: trim(val('f-desc')),
         photoPath: val('f-photo') || null,
+        familyId: val('f-family') || null,
         active: true,
       }
       Lela.post('/admin/products', payload, function (res) {
