@@ -226,6 +226,7 @@ export function createMvpFlujo(deps: {
       active?: boolean
       photoPath?: string | null
       familyId?: string | null
+      soldByWeight?: boolean
       actorId?: string
     }) {
       this.ensureProductFamilies()
@@ -233,7 +234,7 @@ export function createMvpFlujo(deps: {
       const existing = deps.products.listActive().find((p) => p.id === id)
       const all = deps.db
         .prepare(
-          `SELECT id, unit_price, name, physical_stock, family_id FROM products WHERE id=?`,
+          `SELECT id, unit_price, name, physical_stock, family_id, sold_by_weight FROM products WHERE id=?`,
         )
         .get(id) as
         | {
@@ -242,6 +243,7 @@ export function createMvpFlujo(deps: {
             name: string
             physical_stock: number
             family_id: string | null
+            sold_by_weight: number
           }
         | undefined
       const now = new Date().toISOString()
@@ -251,6 +253,12 @@ export function createMvpFlujo(deps: {
       } else if (!familyId) {
         familyId = inferFamilyId(input.name)
       }
+      const soldByWeight =
+        input.soldByWeight !== undefined
+          ? input.soldByWeight
+            ? 1
+            : 0
+          : (all?.sold_by_weight ?? 0)
       if (all) {
         if (all.unit_price !== input.unitPrice) {
           deps.db.prepare(
@@ -266,27 +274,39 @@ export function createMvpFlujo(deps: {
             'Cambio de precio',
           )
         }
+        /* Stock: si mandan número válido, se escribe tal cual (antes COALESCE
+           dejaba el viejo cuando venía NaN/undefined mal parseado). */
+        const rawStock = input.physicalStock as unknown
+        const stockNum = Number(rawStock)
+        const nextStock =
+          rawStock === undefined ||
+          rawStock === null ||
+          rawStock === '' ||
+          Number.isNaN(stockNum)
+            ? all.physical_stock
+            : Math.max(0, Math.floor(stockNum))
         deps.db.prepare(
-          `UPDATE products SET name=?, unit_price=?, physical_stock=COALESCE(?, physical_stock),
+          `UPDATE products SET name=?, unit_price=?, physical_stock=?,
             description=?, presentation_name=?, active=?, photo_path=COALESCE(?, photo_path),
-            family_id=?, updated_at=?
+            family_id=?, sold_by_weight=?, updated_at=?
            WHERE id=?`,
         ).run(
           input.name,
           input.unitPrice,
-          input.physicalStock ?? null,
+          nextStock,
           input.description ?? '',
           input.presentationName ?? 'Unidad',
           input.active === false ? 0 : 1,
           input.photoPath ?? null,
           familyId,
+          soldByWeight,
           now,
           id,
         )
       } else {
         deps.db.prepare(
-          `INSERT INTO products (id, name, physical_stock, unit_price, active, updated_at, description, presentation_name, photo_path, family_id)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO products (id, name, physical_stock, unit_price, active, updated_at, description, presentation_name, photo_path, family_id, sold_by_weight)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         ).run(
           id,
           input.name,
@@ -298,6 +318,7 @@ export function createMvpFlujo(deps: {
           input.presentationName ?? 'Unidad',
           input.photoPath ?? null,
           familyId,
+          soldByWeight,
         )
       }
       void existing
@@ -310,10 +331,14 @@ export function createMvpFlujo(deps: {
         .prepare(
           `SELECT id, name, physical_stock as physicalStock, unit_price as unitPrice,
                   active, description, presentation_name as presentationName, photo_path as photoPath,
-                  family_id as familyId
+                  family_id as familyId, sold_by_weight as soldByWeight
            FROM products ORDER BY name COLLATE NOCASE`,
         )
         .all()
+        .map((row) => {
+          const r = row as { soldByWeight?: number | boolean }
+          return { ...r, soldByWeight: !!r.soldByWeight }
+        })
     },
 
     listFamilies() {
@@ -1797,7 +1822,8 @@ export function createMvpFlujo(deps: {
     getProductBrief(productId: string) {
       const row = deps.db
         .prepare(
-          `SELECT id, name, unit_price as unitPrice, physical_stock as physicalStock, active
+          `SELECT id, name, unit_price as unitPrice, physical_stock as physicalStock, active,
+                  sold_by_weight as soldByWeight
            FROM products WHERE id=?`,
         )
         .get(productId) as
@@ -1807,9 +1833,11 @@ export function createMvpFlujo(deps: {
             unitPrice: number
             physicalStock: number
             active: number
+            soldByWeight: number
           }
         | undefined
-      return row ?? null
+      if (!row) return null
+      return { ...row, soldByWeight: !!row.soldByWeight }
     },
 
     findActivePromoByName(name: string) {

@@ -7,6 +7,8 @@ export type Product = {
   photoPath?: string | null
   /** Familia POS (cuadrito); opcional hasta auto-asignar */
   familyId?: string | null
+  /** Si true: unitPrice es ₡/kg y physicalStock está en gramos */
+  soldByWeight?: boolean
 }
 
 export type ProductFamily = {

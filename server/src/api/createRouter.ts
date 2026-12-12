@@ -218,13 +218,24 @@ export function createRouter(flujo: IAppFlujo, mvp: MvpFlujo): Router {
         const p = mvp.getProductBrief(line.productId)
         const name = (p && p.name) || line.productId
         const unitPrice = Number(p && p.unitPrice) || 0
-        const subtotal = unitPrice * line.quantity
+        const byWeight = !!(p && (p as { soldByWeight?: boolean }).soldByWeight)
+        let subtotal: number
+        let receiptName = name
+        let receiptUnit = unitPrice
+        if (byWeight) {
+          const grams = line.quantity
+          subtotal = Math.round((unitPrice * grams) / 1000)
+          receiptName = `${name} (${grams} g)`
+          receiptUnit = grams ? subtotal / grams : 0
+        } else {
+          subtotal = unitPrice * line.quantity
+        }
         productTotal += subtotal
         productReceipt.push({
           productId: line.productId,
-          name,
+          name: receiptName,
           quantity: line.quantity,
-          unitPrice,
+          unitPrice: receiptUnit,
           subtotal,
         })
       }

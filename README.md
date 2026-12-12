@@ -61,7 +61,7 @@ Paleta artesanal (crema, café, terracota). Tipografías autoalojadas: **Fraunce
 ### UI 2026-11-17 (rediseño integral + ops)
 
 - Tokens/primitivas en `src/index.css` + `src/styles/base.css` (`module-head`, `ds-toolbar`, `ds-table`, `ds-drawer`, botones, modales opacos)
-- **Baseline UI: iPad** (lite ES5). POS lite: modal flotante + **Paga con**; facturar por **cuadritos de familia** → productos; Merma/Producción reusan shell `pos-overlay`; promos en venta (sin menú Combos); Catálogo con “Al vender, rebajar de” + familia; Cierre con **Total** Contado/Sistema
+- **Baseline UI: iPad** (lite ES5). POS lite: modal flotante + **Paga con**; facturar por **cuadritos de familia** → productos; productos **por peso** (gramos, ₡/kg); Merma/Producción reusan shell `pos-overlay`; promos en venta (sin menú Combos); Catálogo con “Al vender, rebajar de” + familia; Cierre con **Total** Contado/Sistema
 - POS React: overlay a pantalla completa; dual-pane catálogo \| carrito/cobro (desktop); pasos en móvil
 - Empleado: Facturación · Inventario · **Cierre** (mismo flujo)
 - Admin: + **Dashboard** · **Configuración**

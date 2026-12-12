@@ -170,13 +170,27 @@
     return parts.join(', ')
   }
 
+  function isSoldByWeight(p) {
+    return !!(p && (p.soldByWeight || p.sold_by_weight))
+  }
+
+  /** Precio de venta: por unidad, o ₡/kg × gramos/1000 */
+  function lineMoney(p, qty) {
+    if (!p) return 0
+    var n = Number(qty) || 0
+    if (isSoldByWeight(p)) {
+      return Math.round((Number(p.unitPrice) || 0) * n / 1000)
+    }
+    return (Number(p.unitPrice) || 0) * n
+  }
+
   function cartTotal() {
     var total = 0
     var id
     for (id in posCart) {
       if (!posCart.hasOwnProperty(id) || !posCart[id]) continue
       var p = findProduct(id)
-      if (p) total += (Number(p.unitPrice) || 0) * posCart[id]
+      if (p) total += lineMoney(p, posCart[id])
     }
     for (id in posPackCart) {
       if (!posPackCart.hasOwnProperty(id) || !posPackCart[id]) continue
@@ -361,6 +375,70 @@
     posFamilyId = ''
     posFilter = ''
     renderPosOverlay()
+  }
+
+  /** Modal: gramos → precio (₡/kg) → suma a la venta */
+  function openWeightPicker(product) {
+    var stock = stockOf(product)
+    var existing = posCart[product.id] || 0
+    var body =
+      '<p class="hint">Precio ' +
+      Lela.money(product.unitPrice) +
+      ' / kg · stock ' +
+      stock +
+      ' g</p>' +
+      '<label class="field"><span>Peso en gramos</span>' +
+      '<input id="wgt-grams" class="field__input" type="number" inputmode="numeric" min="1" step="1" value="' +
+      esc(existing || '') +
+      '" placeholder="Ej. 250" /></label>' +
+      '<p id="wgt-preview" class="total">Total —</p>'
+    var foot =
+      '<button type="button" id="wgt-add" class="btn btn--primary btn--block">Agregar a la venta</button>' +
+      (existing
+        ? '<button type="button" id="wgt-clear" class="soft-link soft-link--muted">Quitar del carrito</button>'
+        : '')
+    Lela.openDrawer(product.name || 'Por peso', body, foot, 'Pesá y cobrá')
+    var gramsEl = Lela.$('wgt-grams')
+    var preview = Lela.$('wgt-preview')
+    function paintPreview() {
+      var g = Math.floor(Number(gramsEl.value) || 0)
+      if (!(g > 0)) {
+        preview.textContent = 'Total —'
+        return
+      }
+      preview.textContent =
+        g + ' g → ' + Lela.money(lineMoney(product, g))
+    }
+    gramsEl.oninput = paintPreview
+    gramsEl.onkeyup = paintPreview
+    paintPreview()
+    try {
+      gramsEl.focus()
+    } catch (e) {}
+    Lela.$('wgt-add').onclick = function () {
+      var g = Math.floor(Number(gramsEl.value) || 0)
+      if (!(g > 0)) {
+        Lela.toast('Indicá los gramos', 'err')
+        return
+      }
+      if (g > stock) {
+        Lela.toast('Solo hay ' + stock + ' g', 'err')
+        return
+      }
+      setCartQty(product.id, g)
+      posAmount = ''
+      Lela.closeDrawer()
+      renderPosOverlay()
+    }
+    var clearBtn = Lela.$('wgt-clear')
+    if (clearBtn) {
+      clearBtn.onclick = function () {
+        setCartQty(product.id, 0)
+        posAmount = ''
+        Lela.closeDrawer()
+        renderPosOverlay()
+      }
+    }
   }
 
   function renderPosOverlay() {
@@ -583,6 +661,7 @@
             shown++
             var stock = stockOf(p)
             var qty = posCart[p.id] || 0
+            var byW = isSoldByWeight(p)
             var tile = el('button', 'pos-tile pos-tile--item', '')
             tile.type = 'button'
             if (stock <= 0) tile.className += ' is-disabled'
@@ -591,11 +670,23 @@
               el(
                 'span',
                 'pos-tile__meta',
-                Lela.money(p.unitPrice) + (qty ? ' · ×' + qty : '')
+                byW
+                  ? Lela.money(p.unitPrice) +
+                      '/kg' +
+                      (qty ? ' · ' + qty + ' g' : '')
+                  : Lela.money(p.unitPrice) + (qty ? ' · ×' + qty : '')
               )
             )
             tile.onclick = function () {
-              if (stock <= 0 || qty >= stock) {
+              if (stock <= 0) {
+                Lela.toast('Stock insuficiente', 'err')
+                return
+              }
+              if (byW) {
+                openWeightPicker(p)
+                return
+              }
+              if (qty >= stock) {
                 Lela.toast('Stock insuficiente', 'err')
                 return
               }
@@ -670,31 +761,65 @@
         ;(function (pid, qty) {
           var p = findProduct(pid)
           if (!p) return
+          var byW = isSoldByWeight(p)
           var row = el('div', 'row row--line')
           var left = el('div', 'row__body')
-          left.appendChild(el('div', 'row__name', p.name))
           left.appendChild(
-            el('div', 'row__meta', qty + ' × ' + Lela.money(p.unitPrice))
+            el(
+              'div',
+              'row__name',
+              byW ? p.name + ' (' + qty + ' g)' : p.name
+            )
+          )
+          left.appendChild(
+            el(
+              'div',
+              'row__meta',
+              byW
+                ? Lela.money(lineMoney(p, qty)) +
+                    ' · ' +
+                    Lela.money(p.unitPrice) +
+                    '/kg'
+                : qty + ' × ' + Lela.money(p.unitPrice)
+            )
           )
           row.appendChild(left)
           var act = el('div', 'row__act')
-          var minus = el('button', 'btn btn-sm btn-ghost', '−')
-          minus.type = 'button'
-          minus.onclick = function () {
-            setCartQty(pid, qty - 1)
-            posAmount = ''
-            renderPosOverlay()
+          if (byW) {
+            var editW = el('button', 'btn btn-sm btn-secondary', 'Peso')
+            editW.type = 'button'
+            editW.onclick = function () {
+              openWeightPicker(p)
+            }
+            var rmW = el('button', 'btn btn-sm btn-ghost', '−')
+            rmW.type = 'button'
+            rmW.onclick = function () {
+              setCartQty(pid, 0)
+              posAmount = ''
+              renderPosOverlay()
+            }
+            act.appendChild(editW)
+            act.appendChild(document.createTextNode(' '))
+            act.appendChild(rmW)
+          } else {
+            var minus = el('button', 'btn btn-sm btn-ghost', '−')
+            minus.type = 'button'
+            minus.onclick = function () {
+              setCartQty(pid, qty - 1)
+              posAmount = ''
+              renderPosOverlay()
+            }
+            var plus = el('button', 'btn btn-sm btn-secondary', '+')
+            plus.type = 'button'
+            plus.onclick = function () {
+              setCartQty(pid, qty + 1)
+              posAmount = ''
+              renderPosOverlay()
+            }
+            act.appendChild(minus)
+            act.appendChild(document.createTextNode(' '))
+            act.appendChild(plus)
           }
-          var plus = el('button', 'btn btn-sm btn-secondary', '+')
-          plus.type = 'button'
-          plus.onclick = function () {
-            setCartQty(pid, qty + 1)
-            posAmount = ''
-            renderPosOverlay()
-          }
-          act.appendChild(minus)
-          act.appendChild(document.createTextNode(' '))
-          act.appendChild(plus)
           row.appendChild(act)
           cartList.appendChild(row)
         })(cid, posCart[cid])
@@ -1074,6 +1199,7 @@
       presentationName: editing
         ? product.presentationName || 'Unidad'
         : 'Unidad',
+      soldByWeight: editing ? isSoldByWeight(product) : false,
     }
 
     function paint() {
@@ -1085,16 +1211,28 @@
         '<input id="inv-name" class="field__input" type="text" value="' +
         esc(draft.name) +
         '" placeholder="Ej. Manitas" /></label>' +
+        '<label class="field"><span><input id="inv-weight" type="checkbox"' +
+        (draft.soldByWeight ? ' checked' : '') +
+        ' /> Se vende por peso (gramos)</span></label>' +
         '<div class="field-row">' +
-        '<label class="field"><span>Precio</span>' +
+        '<label class="field"><span>' +
+        (draft.soldByWeight ? 'Precio / kg' : 'Precio') +
+        '</span>' +
         '<input id="inv-price" class="field__input" type="number" inputmode="decimal" value="' +
         esc(draft.unitPrice) +
         '" /></label>' +
-        '<label class="field"><span>Stock</span>' +
-        '<input id="inv-stock" class="field__input" type="number" inputmode="numeric" value="' +
+        '<label class="field"><span>' +
+        (draft.soldByWeight ? 'Stock (gramos)' : 'Stock (queda)') +
+        '</span>' +
+        '<input id="inv-stock" class="field__input" type="number" inputmode="numeric" min="0" step="1" value="' +
         esc(draft.physicalStock) +
         '" /></label>' +
         '</div>' +
+        '<p class="hint">' +
+        (draft.soldByWeight
+          ? 'Al facturar se pide el peso en gramos y se calcula el precio.'
+          : 'Poné el stock final (ej. hay 2 y llegan 3 → escribí <strong>5</strong>).') +
+        '</p>' +
         '<div class="photo-prev" id="inv-photo-prev" style="background-image:url(\'' +
         esc(preview) +
         '\')"></div>' +
@@ -1118,6 +1256,7 @@
       var nameEl = Lela.$('inv-name')
       var priceEl = Lela.$('inv-price')
       var stockEl = Lela.$('inv-stock')
+      var weightEl = Lela.$('inv-weight')
       var photoBtn = Lela.$('inv-photo-btn')
       var saveBtn = Lela.$('inv-save')
       var delBtn = Lela.$('inv-del')
@@ -1125,7 +1264,21 @@
       function readDraft() {
         draft.name = (nameEl.value || '').replace(/^\s+|\s+$/g, '')
         draft.unitPrice = Number(priceEl.value)
-        draft.physicalStock = Number(stockEl.value)
+        draft.soldByWeight = !!(weightEl && weightEl.checked)
+        var stockRaw = stockEl ? stockEl.value : ''
+        var stockN = Number(stockRaw)
+        if (stockRaw === '' || isNaN(stockN) || stockN < 0) {
+          draft.physicalStock = NaN
+        } else {
+          draft.physicalStock = Math.floor(stockN)
+        }
+      }
+
+      if (weightEl) {
+        weightEl.onchange = function () {
+          readDraft()
+          paint()
+        }
       }
 
       photoBtn.onclick = function () {
@@ -1143,16 +1296,27 @@
           Lela.toast('Nombre requerido', 'err')
           return
         }
+        if (isNaN(draft.physicalStock)) {
+          Lela.toast('Stock inválido: poné el número que debe quedar', 'err')
+          return
+        }
+        if (isNaN(draft.unitPrice) || draft.unitPrice < 0) {
+          Lela.toast('Precio inválido', 'err')
+          return
+        }
         saveBtn.disabled = true
         Lela.post(
           '/admin/products',
           {
             id: draft.id,
             name: draft.name,
-            presentationName: draft.presentationName || 'Unidad',
+            presentationName: draft.soldByWeight
+              ? 'kg'
+              : draft.presentationName || 'Unidad',
             unitPrice: draft.unitPrice,
             physicalStock: draft.physicalStock,
             photoPath: draft.photoPath || undefined,
+            soldByWeight: !!draft.soldByWeight,
             active: true,
           },
           function (res) {
@@ -1163,7 +1327,9 @@
             }
             Lela.closeDrawer()
             Lela.toast(
-              editing ? 'Producto actualizado' : 'Producto creado',
+              editing
+                ? 'Guardado · stock ' + draft.physicalStock
+                : 'Producto creado',
               'ok'
             )
             rerender(Lela.screens.inv, main)

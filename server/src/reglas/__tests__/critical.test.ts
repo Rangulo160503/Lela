@@ -40,6 +40,25 @@ describe('facturación', () => {
     expect(paid.change).toBe(20)
   })
 
+  it('cobra por peso: gramos × ₡/kg', () => {
+    const cheese: Product[] = [
+      {
+        id: 'q',
+        name: 'Queso',
+        physicalStock: 1000,
+        unitPrice: 8000,
+        soldByWeight: true,
+      },
+    ]
+    const proforma = buildProforma(cheese, { q: 250 })
+    expect(proforma.total).toBe(2000)
+    expect(proforma.lines[0]?.name).toContain('250 g')
+    const sold = registerSaleLines(cheese, [{ productId: 'q', quantity: 250 }])
+    expect(sold.ok).toBe(true)
+    if (!sold.ok) return
+    expect(sold.nextProducts[0]?.physicalStock).toBe(750)
+  })
+
   it('exige monto suficiente en SINPE', () => {
     const paid = validatePayment(30, 'sinpe', 20)
     expect(paid.ok).toBe(false)
