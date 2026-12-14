@@ -12,12 +12,13 @@ UI estática con Actions → Pages:
 
 ## Arranque en la PC de la panadería
 
-Solo **dos** archivos en la raíz:
+**Un solo botón** de uso diario:
 
 | Archivo | Qué hace |
 |---------|----------|
-| **`Iniciar.bat`** | Instala Git/Node si faltan, **`git pull`** desde GitHub (preserva `data/`), `npm install` + build, reinicia, servidor `:3000` + túnel, abre el navegador |
-| **`Detener.bat`** | Apaga servidor y túnel |
+| **`Reiniciar.bat`** | Apaga si estaba corriendo, `git pull`, `npm install` + build, enciende `:3000` + túnel |
+| `Detener.bat` | Solo apagar (sin volver a encender) |
+| `Iniciar.bat` | Alias de `Reiniciar.bat` (compatibilidad) |
 
 También sirve tras **Download ZIP** de [github.com/Rangulo160503/Lela](https://github.com/Rangulo160503/Lela) (primera vez necesita Internet).
 
@@ -44,7 +45,7 @@ npm.cmd run pack:portable
 ## Datos
 
 - SQLite durable (no se borra con git pull / ZIP): `%LOCALAPPDATA%\PanaderiaLela\data\panaderia-lela.sqlite`
-- Catálogo en git: `data/bundled/panaderia-lela.sqlite` — `Iniciar.bat` lo restaura si la PC tiene menos productos y **fusiona promos faltantes** (p. ej. Promo bonetes) sin pisar ventas
+- Catálogo en git: `data/bundled/panaderia-lela.sqlite` — `Reiniciar.bat` lo restaura si la PC tiene menos productos y **fusiona promos faltantes** (p. ej. Promo bonetes) sin pisar ventas
 - Productos clave (manitas, bonetes) se reactivan si vinieran inactivos
 - Si existe `data/` junto al programa con una BD más completa, se migra sola a AppData
 - Respaldos: `...\data\backups\` · seguridad ante update: `%LOCALAPPDATA%\PanaderiaLela\safety\`

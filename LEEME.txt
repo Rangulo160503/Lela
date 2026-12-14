@@ -5,13 +5,13 @@ OPCION A — ZIP / carpeta en la PC de la panaderia
 -------------------------------------------------
 1) Extraiga la carpeta en la COMPUTADORA PRINCIPAL
    (ej. C:\Panaderia-Lela).
-2) Doble clic en:  Iniciar.bat
+2) Doble clic en:  Reiniciar.bat
+   - Apaga si ya estaba corriendo.
    - Actualiza el codigo desde GitHub (git pull; instala Git si falta).
    - NO borra datos: BD vive en %LOCALAPPDATA%\PanaderiaLela\data
      (y la carpeta data\ del programa se migra sola si tenia datos).
    - Instala Node si falta, dependencias y arma la UI.
-   - Reinicia si ya estaba corriendo.
-   - Abre un link publico (tunel) y deja la ventana abierta.
+   - Enciende servidor :3000 + tunel y deja la ventana abierta.
 3) Acceso segun dispositivo:
    iPad / iOS 9 (caja):  SOLO Wi-Fi local HTTP
      Abrí http://IP-DE-LA-PC:3000/  (esta en ipad-url.txt al iniciar)
@@ -21,23 +21,23 @@ OPCION A — ZIP / carpeta en la PC de la panaderia
    Celulares modernos / clientes: link del tunel + /menu
    Datos de la vitrina (nombre, horario, telefono…):
      Config → Menú público (admin).
-4) Para apagar:  Detener.bat
+4) Para apagar del todo (sin volver a encender): Detener.bat
 
-Solo hay DOS botones:
-  Iniciar.bat  = actualizar (git) / encender / reiniciar / tunel
-  Detener.bat  = apagar todo
+Un solo boton de uso diario:
+  Reiniciar.bat  = apagar + actualizar + encender + tunel
+  (Iniciar.bat hace lo mismo, por si tienen el nombre viejo)
 
 OPCION B — Descargar desde GitHub
 ---------------------------------
 1) En https://github.com/Rangulo160503/Lela
    Code → Download ZIP → extraer.
-2) Ejecutar Iniciar.bat (igual que arriba).
+2) Ejecutar Reiniciar.bat (igual que arriba).
    La primera vez necesita Internet (Git/Node + npm + tunel).
    No hace falta Python ni Visual Studio: usa binarios precompilados.
 
-Si Iniciar fallo a medias (npm / Python / remote origin):
+Si Reiniciar fallo a medias (npm / Python / remote origin):
   - Borrar la carpeta node_modules
-  - Volver a ejecutar Iniciar.bat (se limpia solo y reintenta)
+  - Volver a ejecutar Reiniciar.bat (se limpia solo y reintenta)
   - O descargar de nuevo el ZIP; los datos ya no dependen de la carpeta del ZIP
     (estan en %LOCALAPPDATA%\PanaderiaLela\data)
 
@@ -48,17 +48,5 @@ USUARIOS INICIALES
 
 DATOS
 -----
-  Base durable:
-    %LOCALAPPDATA%\PanaderiaLela\data\panaderia-lela.sqlite
-  Respaldos:  ...\data\backups\
-  Fotos:      ...\data\uploads\
-  Catalogo empaquetado (git): data\bundled\panaderia-lela.sqlite
-    Al hacer Iniciar.bat, si la PC tiene menos productos, se restaura sola.
-  Copia de seguridad ante updates:
-    %LOCALAPPDATA%\PanaderiaLela\safety\
-
-NOTAS
------
-- El link trycloudflare.com CAMBIA cada vez que reinicia el tunel.
-- Dominio fijo (ej. menu.tudominio.com) se configura despues; por ahora use /menu.
-- iPad 4 / iOS 9: la caja usa lite automaticamente.
+  Carpeta durable: %LOCALAPPDATA%\PanaderiaLela\data
+  No se borra al actualizar. Respaldos en data\backups\
