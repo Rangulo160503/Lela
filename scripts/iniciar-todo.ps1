@@ -498,7 +498,7 @@ Write-Host "  Internet:    $url"
 Write-Host '  (tunel-url.txt — NO sirve en iPad viejo / iOS 9)'
 Write-Host ''
 Write-Host '  Usuarios: admin/1234  ·  empleado/0000'
-Write-Host '  Deja esta ventana abierta. Para apagar: Detener.bat'
+Write-Host '  Deja esta ventana abierta. Para apagar: cierra esta ventana.'
 Write-Host ''
 
 # Abrir LAN en la PC; el tunel es secundario (celulares / menu)

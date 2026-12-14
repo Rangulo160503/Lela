@@ -21,11 +21,11 @@ OPCION A — ZIP / carpeta en la PC de la panaderia
    Celulares modernos / clientes: link del tunel + /menu
    Datos de la vitrina (nombre, horario, telefono…):
      Config → Menú público (admin).
-4) Para apagar del todo (sin volver a encender): Detener.bat
+4) Para apagar: cerrá la ventana de Reiniciar.bat
+   (o volvé a ejecutar Reiniciar.bat cuando quieran actualizar).
 
-Un solo boton de uso diario:
+Un solo boton:
   Reiniciar.bat  = apagar + actualizar + encender + tunel
-  (Iniciar.bat hace lo mismo, por si tienen el nombre viejo)
 
 OPCION B — Descargar desde GitHub
 ---------------------------------

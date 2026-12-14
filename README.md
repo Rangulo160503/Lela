@@ -12,13 +12,11 @@ UI estática con Actions → Pages:
 
 ## Arranque en la PC de la panadería
 
-**Un solo botón** de uso diario:
+**Un solo botón:**
 
 | Archivo | Qué hace |
 |---------|----------|
 | **`Reiniciar.bat`** | Apaga si estaba corriendo, `git pull`, `npm install` + build, enciende `:3000` + túnel |
-| `Detener.bat` | Solo apagar (sin volver a encender) |
-| `Iniciar.bat` | Alias de `Reiniciar.bat` (compatibilidad) |
 
 También sirve tras **Download ZIP** de [github.com/Rangulo160503/Lela](https://github.com/Rangulo160503/Lela) (primera vez necesita Internet).
 
