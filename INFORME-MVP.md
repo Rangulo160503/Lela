@@ -6,10 +6,10 @@
 ## 1. Cómo usar
 
 1. Extraer el ZIP en la PC principal.
-2. Ejecutar `Iniciar.bat` (dejar la ventana abierta).
+2. Ejecutar `Reiniciar.bat` (dejar la ventana abierta).
 3. Abrir `http://127.0.0.1:3000`
 4. Tablets/celulares (misma Wi‑Fi): `http://IP-DE-LA-PC:3000` (la IP se muestra al iniciar).
-5. Cerrar con `Detener.bat` o cerrando la ventana del servidor.
+5. Apagar cerrando la ventana del servidor.
 
 ### Usuarios iniciales
 | Usuario | PIN | Rol |
