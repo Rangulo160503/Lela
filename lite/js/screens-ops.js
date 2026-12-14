@@ -1672,9 +1672,9 @@
     var totalQ = opsCartCount(prodQtyMap)
     var shell = buildOpsShell(
       'Producción',
-      totalQ ? totalQ + ' unidades' : 'Cantidades del día',
+      totalQ ? 'Sumar ' + totalQ + ' al stock' : 'Tocá + para producir',
       'Guardar',
-      false,
+      !totalQ,
       function () {
         submitProduction()
       }
@@ -1708,14 +1708,15 @@
               name: line.name,
             }
           var qty = prodQtyMap[line.productId] || 0
+          var liveStock = stockOf(p)
           paintOpsProductRow(
             prodList,
             p,
             'vendido ' +
               line.sold +
               ' · stock ' +
-              line.stock +
-              (qty ? ' · producir ' + qty : ''),
+              liveStock +
+              (qty ? ' · sumar ' + qty : ''),
             qty,
             null,
             function () {
@@ -1738,6 +1739,7 @@
 
   function submitProduction() {
     var payload = []
+    var totalAdd = 0
     var i
     for (i = 0; i < prodDraftLines.length; i++) {
       var line = prodDraftLines[i]
@@ -1746,6 +1748,7 @@
         Lela.toast('Cantidades inválidas', 'err')
         return
       }
+      if (qty > 0) totalAdd += qty
       payload.push({
         productId: line.productId,
         name: line.name || '',
@@ -1754,13 +1757,18 @@
         quantity: qty,
       })
     }
+    if (!(totalAdd > 0)) {
+      Lela.toast('Indicá cuánto produjo (botón +)', 'err')
+      return
+    }
     Lela.post('/production', { lines: payload }, function (res) {
       if (!res || !res.ok) {
-        Lela.toast((res && res.error) || 'No se pudo guardar', 'err')
+        var err = (res && res.error) || 'No se pudo guardar'
+        Lela.toast(Lela.friendlyError(err, err), 'err')
         return
       }
       closeOpsOverlay()
-      Lela.toast('Producción guardada', 'ok')
+      Lela.toast('Producción sumada · +' + totalAdd + ' al stock', 'ok')
       if (opsHostMain) rerender(Lela.screens.inv, opsHostMain)
     })
   }

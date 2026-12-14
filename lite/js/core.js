@@ -54,6 +54,12 @@
     if (c === 'already_open') return 'Ya hay un turno abierto.'
     if (c === 'not_open') return 'No hay turno abierto.'
     if (c === 'forbidden') return 'No tenés permiso para eso.'
+    if (c === 'already_saved_today') {
+      return 'Ya había producción hoy; ahora podés guardar de nuevo y suma.'
+    }
+    if (c === 'empty_production') {
+      return 'Indicá cuánto produjo con el botón +.'
+    }
     if (!c || c === 'null' || c === 'undefined') {
       return fallback || 'No se pudo completar.'
     }

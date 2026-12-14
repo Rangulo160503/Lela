@@ -63,6 +63,15 @@ export function createProductionRepo(db: AppDatabase) {
       return Boolean(row)
     },
 
+    findIdByBusinessDate(businessDate: string): string | null {
+      const row = db
+        .prepare(
+          `SELECT id FROM production_sheets WHERE business_date = ? LIMIT 1`,
+        )
+        .get(businessDate) as { id: string } | undefined
+      return row?.id ?? null
+    },
+
     insert(sheet: ProductionSheet): void {
       const insertSheet = db.prepare(`
         INSERT INTO production_sheets (id, business_date, created_at)
@@ -92,6 +101,31 @@ export function createProductionRepo(db: AppDatabase) {
         }
       })
       tx(sheet)
+    },
+
+    /** Más hornadas el mismo día: agrega líneas a la hoja existente. */
+    appendLines(
+      sheetId: string,
+      lines: ProductionSheet['lines'],
+    ): void {
+      const insertLine = db.prepare(`
+        INSERT INTO production_lines
+          (sheet_id, product_id, name, sold, stock_before, quantity)
+        VALUES (@sheetId, @productId, @name, @sold, @stockBefore, @quantity)
+      `)
+      const tx = db.transaction(() => {
+        for (const line of lines) {
+          insertLine.run({
+            sheetId,
+            productId: line.productId,
+            name: line.name,
+            sold: line.sold,
+            stockBefore: line.stockBefore,
+            quantity: line.quantity,
+          })
+        }
+      })
+      tx()
     },
   }
 }

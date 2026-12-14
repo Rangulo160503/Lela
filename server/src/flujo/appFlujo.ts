@@ -167,56 +167,55 @@ export function createAppFlujo(deps: Deps): IAppFlujo {
         }
       }
 
+      const produced = lines.filter((line) => line.quantity > 0)
+      if (!produced.length) {
+        return { ok: false, error: 'empty_production' }
+      }
+
+      const existingId = deps.production.findIdByBusinessDate(today)
+      const sheetId = existingId ?? randomUUID()
+      const createdAt = new Date().toISOString()
+      const sheetLines = produced.map((line) => ({
+        productId: line.productId,
+        name: line.name,
+        sold: line.sold,
+        stockBefore: line.stock,
+        quantity: line.quantity,
+      }))
+
       const sheet: ProductionSheet = {
-        id: randomUUID(),
+        id: sheetId,
         businessDate: today,
-        createdAt: new Date().toISOString(),
-        lines: lines.map((line) => ({
-          productId: line.productId,
-          name: line.name,
-          sold: line.sold,
-          stockBefore: line.stock,
-          quantity: line.quantity,
-        })),
+        createdAt,
+        lines: sheetLines,
       }
 
       const tx = deps.db.transaction(() => {
-        if (deps.production.hasBusinessDate(today)) {
-          throw Object.assign(new Error('already'), {
-            result: { ok: false, error: 'already_saved_today' as const },
-          })
-        }
-        const current = deps.products.listActive()
-        for (const line of lines) {
-          if (line.quantity === 0) continue
-          const product = current.find((p) => p.id === line.productId)
+        /* Releer stock dentro de la tx para sumar bien si hay varias líneas */
+        for (const line of produced) {
+          const product = deps.products
+            .listActive()
+            .find((p) => p.id === line.productId)
           if (!product) continue
-          deps.products.updateStock(
-            product.id,
-            product.physicalStock + line.quantity,
-          )
+          const next = product.physicalStock + line.quantity
+          deps.products.updateStock(product.id, next)
           deps.movements.insert({
             productId: product.id,
             quantityDelta: line.quantity,
             reason: 'produccion',
             referenceType: 'production',
-            referenceId: sheet.id,
-            createdAt: sheet.createdAt,
+            referenceId: sheetId,
+            createdAt,
           })
         }
-        deps.production.insert(sheet)
+        if (existingId) {
+          deps.production.appendLines(existingId, sheetLines)
+        } else {
+          deps.production.insert(sheet)
+        }
       })
 
-      try {
-        tx()
-      } catch (err) {
-        const result = (
-          err as { result?: { ok: false; error: 'already_saved_today' } }
-        )?.result
-        if (result) return result
-        throw err
-      }
-
+      tx()
       notify()
       return { ok: true, sheet }
     },
