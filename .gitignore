@@ -54,3 +54,5 @@ agent-transcripts/
 *.canvas.tsx
 .canvas/
 .cursorignore
+desktop/.brand-stamp
+Panaderia Lela.lnk

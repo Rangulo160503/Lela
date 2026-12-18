@@ -27,6 +27,15 @@ OPCION A — ZIP / carpeta en la PC de la panaderia
 Un solo boton:
   Reiniciar.bat  = apagar + actualizar + encender + tunel
 
+ESCRITORIO — App propia (logo Lela, no "Electron")
+--------------------------------------------------
+  Tras Reiniciar.bat debe aparecer:
+    - Acceso "Panaderia Lela" en el Escritorio de Windows (icono espiga)
+    - El mismo acceso DENTRO de la carpeta del programa (junto a Reiniciar.bat)
+  Escritorio.bat  = solo abre / repara ese acceso y la ventana.
+  Si no ves el icono en el Escritorio, mira la carpeta del programa o pulsa F5.
+  iPad sigue por Wi-Fi HTTP.
+
 OPCION B — Descargar desde GitHub
 ---------------------------------
 1) En https://github.com/Rangulo160503/Lela

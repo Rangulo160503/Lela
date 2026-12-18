@@ -301,6 +301,18 @@ function Install-Dependencies {
       }
     }
   }
+
+  # Electron: --ignore-scripts no descarga el .exe; hace falta para el logo/escritorio
+  $electronExe = Join-Path $nm 'electron\dist\electron.exe'
+  $electronInstall = Join-Path $nm 'electron\install.js'
+  if ((Test-Path $electronInstall) -and -not (Test-Path $electronExe)) {
+    Write-Host '  Completando binario Electron (ventana Panaderia Lela)...'
+    if (Test-Path $nodeExe) {
+      & $nodeExe $electronInstall
+    } else {
+      & node $electronInstall
+    }
+  }
 }
 
 function Open-Browser([string]$targetUrl) {
@@ -314,6 +326,21 @@ function Open-Browser([string]$targetUrl) {
   try { Start-Process $targetUrl; return $true } catch { }
   try { cmd.exe /c "start `"`" `"$targetUrl`""; return $true } catch { }
   return $false
+}
+
+function Open-DesktopApp {
+  $abrir = Join-Path $Root 'scripts\abrir-escritorio-lela.ps1'
+  if (-not (Test-Path $abrir)) {
+    Write-Host '  (falta scripts/abrir-escritorio-lela.ps1)'
+    return $false
+  }
+  try {
+    & powershell -NoProfile -ExecutionPolicy Bypass -File $abrir
+    return ($LASTEXITCODE -eq 0)
+  } catch {
+    Write-Host ('  Escritorio: ' + $_.Exception.Message)
+    return $false
+  }
 }
 
 Write-Host ''
@@ -501,9 +528,13 @@ Write-Host '  Usuarios: admin/1234  ·  empleado/0000'
 Write-Host '  Deja esta ventana abierta. Para apagar: cierra esta ventana.'
 Write-Host ''
 
-# Abrir LAN en la PC; el tunel es secundario (celulares / menu)
-$lanOpen = if ($lanIps.Count) { "http://$($lanIps[0]):3000/" } else { 'http://127.0.0.1:3000/' }
-$null = Open-Browser $lanOpen
+# En esta PC: ventana propia Panaderia Lela (logo); tunel/browser para celulares
+Write-Host '  Abriendo Panaderia Lela (escritorio)...'
+if (-not (Open-DesktopApp)) {
+  Write-Host '  (sin exe de escritorio; se abre el navegador)'
+  $lanOpen = if ($lanIps.Count) { "http://$($lanIps[0]):3000/" } else { 'http://127.0.0.1:3000/' }
+  $null = Open-Browser $lanOpen
+}
 Start-Sleep -Seconds 1
 $null = Open-Browser $url
 

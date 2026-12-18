@@ -11,9 +11,13 @@ REM Apaga servidor/tunel sin pausa (si no hay nada, sigue)
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\stop-lela.ps1"
 echo.
 
-REM Refresca el script de arranque desde GitHub (por si la copia local esta vieja/rota)
-powershell -NoProfile -ExecutionPolicy Bypass -Command ^
-  "try { $u='https://raw.githubusercontent.com/Rangulo160503/Lela/main/scripts/iniciar-todo.ps1'; $o='%~dp0scripts\iniciar-todo.ps1'; New-Item -ItemType Directory -Force -Path (Split-Path $o) | Out-Null; Invoke-WebRequest -Uri $u -OutFile $o -UseBasicParsing } catch { Write-Host '  (no se pudo refrescar script; se usa el local)' }"
+REM NO pisar iniciar-todo.ps1 desde GitHub: borra la logica local (escritorio/logo).
+REM La actualizacion de codigo la hace git pull dentro de iniciar-todo.ps1.
+if not exist "%~dp0scripts\iniciar-todo.ps1" (
+  echo  Falta scripts\iniciar-todo.ps1 — descargando copia base...
+  powershell -NoProfile -ExecutionPolicy Bypass -Command ^
+    "try { $u='https://raw.githubusercontent.com/Rangulo160503/Lela/main/scripts/iniciar-todo.ps1'; $o='%~dp0scripts\iniciar-todo.ps1'; New-Item -ItemType Directory -Force -Path (Split-Path $o) | Out-Null; Invoke-WebRequest -Uri $u -OutFile $o -UseBasicParsing } catch { Write-Host '  (no se pudo descargar iniciar-todo.ps1)' }"
+)
 
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\iniciar-todo.ps1"
 set "ERR=%ERRORLEVEL%"

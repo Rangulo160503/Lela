@@ -17,6 +17,8 @@ UI estática con Actions → Pages:
 | Archivo | Qué hace |
 |---------|----------|
 | **`Reiniciar.bat`** | Apaga si estaba corriendo, `git pull`, `npm install` + build, enciende `:3000` + túnel |
+| **`Escritorio.bat`** / acceso **Panadería Lela** | Icono espiga (Escritorio + carpeta del programa); no dice Electron |
+| **`Reiniciar.bat`** | Ya no pisa `iniciar-todo.ps1` desde GitHub (eso borraba el escritorio); al arrancar crea el logo y abre la ventana |
 
 También sirve tras **Download ZIP** de [github.com/Rangulo160503/Lela](https://github.com/Rangulo160503/Lela) (primera vez necesita Internet).
 
@@ -26,6 +28,17 @@ Usuarios: `admin` / `1234` · `empleado` / `0000` · Ver `LEEME.txt`.
 
 > El link `*.trycloudflare.com` **cambia** al reiniciar el túnel. Dominio fijo = Named Tunnel (después).
 
+### Escritorio (marca propia)
+
+Misma UI/API en ventana nativa **Panadería Lela** (icono espiga; barra de tareas / Administrador de tareas no muestran “Electron”). `Reiniciar.bat` también abre esa ventana al terminar. Si `:3000` ya está arriba, solo abre la ventana; si no, arranca el servidor.
+
+```powershell
+npm.cmd run desktop:brand
+npm.cmd run desktop:shortcut
+npm.cmd run desktop
+```
+
+o doble clic en **`Escritorio.bat`** / el acceso del Escritorio.
 ## Desarrollo
 
 ```powershell
@@ -37,6 +50,7 @@ npm.cmd run dev
 npm.cmd test
 npm.cmd run build
 npm.cmd run start
+npm.cmd run desktop
 npm.cmd run pack:portable
 ```
 
