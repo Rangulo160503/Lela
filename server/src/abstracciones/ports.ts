@@ -45,8 +45,25 @@ export type SellLinesResult =
     }
 
 export type SaveProductionResult =
-  | { ok: true; sheet: ProductionSheet }
-  | { ok: false; error: 'invalid_quantity' | 'already_saved_today' }
+  | {
+      ok: true
+      sheet: ProductionSheet
+      added?: {
+        productId: string
+        name: string
+        quantity: number
+        stockAfter: number
+      }[]
+    }
+  | {
+      ok: false
+      error:
+        | 'invalid_quantity'
+        | 'already_saved_today'
+        | 'empty_production'
+        | 'product_not_found'
+      productId?: string
+    }
 
 export type ApplyMermaResult =
   | { ok: true; record: MermaRecord }

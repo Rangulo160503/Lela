@@ -1437,12 +1437,15 @@
     var head = el('div', 'pos-overlay__head')
     var titleWrap = el('div', null)
     titleWrap.appendChild(el('h2', 'pos-overlay__title', title))
-    titleWrap.appendChild(el('p', 'pos-overlay__meta', meta))
+    var metaEl = el('p', 'pos-overlay__meta', meta)
+    metaEl.id = 'ops-shell-meta'
+    titleWrap.appendChild(metaEl)
     head.appendChild(titleWrap)
 
     var headActs = el('div', 'pos-overlay__acts')
     var primary = el('button', 'btn btn--primary btn--sm', primaryLabel)
     primary.type = 'button'
+    primary.id = 'ops-primary-btn'
     primary.disabled = !!primaryDisabled
     primary.onclick = onPrimary
     headActs.appendChild(primary)
@@ -1672,7 +1675,7 @@
     var totalQ = opsCartCount(prodQtyMap)
     var shell = buildOpsShell(
       'Producción',
-      totalQ ? 'Sumar ' + totalQ + ' al stock' : 'Tocá + para producir',
+      totalQ ? 'Sumar ' + totalQ + ' al stock' : 'Tocá + o escribí cuántos',
       'Guardar',
       !totalQ,
       function () {
@@ -1692,6 +1695,18 @@
     prodPanel.appendChild(prodList)
     body.appendChild(prodPanel)
 
+    function refreshHead() {
+      var tq = opsCartCount(prodQtyMap)
+      var meta = document.getElementById('ops-shell-meta')
+      if (meta) {
+        meta.textContent = tq
+          ? 'Sumar ' + tq + ' al stock'
+          : 'Tocá + o escribí cuántos'
+      }
+      var btn = document.getElementById('ops-primary-btn')
+      if (btn) btn.disabled = !tq
+    }
+
     function paintProdList() {
       prodList.innerHTML = ''
       var q = (opsFilter || '').toLowerCase()
@@ -1709,25 +1724,62 @@
             }
           var qty = prodQtyMap[line.productId] || 0
           var liveStock = stockOf(p)
-          paintOpsProductRow(
-            prodList,
-            p,
-            'vendido ' +
-              line.sold +
-              ' · stock ' +
-              liveStock +
-              (qty ? ' · sumar ' + qty : ''),
-            qty,
-            null,
-            function () {
-              setOpsQty(prodQtyMap, line.productId, qty - 1)
-              renderProductionOverlay()
-            },
-            function () {
-              setOpsQty(prodQtyMap, line.productId, qty + 1)
-              renderProductionOverlay()
-            }
+          var row = el('div', 'row row--line')
+          var thumb = el('div', 'row__thumb')
+          thumb.style.backgroundImage =
+            'url("' + Lela.productImage(p).replace(/"/g, '') + '")'
+          var left = document.createElement('div')
+          left.className = 'row__body'
+          left.appendChild(el('div', 'row__name', p.name || name))
+          left.appendChild(
+            el(
+              'div',
+              'row__meta',
+              'stock ' +
+                liveStock +
+                (qty ? ' → ' + (liveStock + qty) : '') +
+                ' · vendido ' +
+                line.sold
+            )
           )
+          var act = el('div', 'row__act')
+          var minus = el('button', 'btn btn-sm btn-ghost', '−')
+          minus.type = 'button'
+          minus.onclick = function () {
+            setOpsQty(prodQtyMap, line.productId, (prodQtyMap[line.productId] || 0) - 1)
+            paintProdList()
+            refreshHead()
+          }
+          var qtyInp = document.createElement('input')
+          qtyInp.type = 'number'
+          qtyInp.className = 'field__input prod-qty-inp'
+          qtyInp.setAttribute('inputmode', 'numeric')
+          qtyInp.min = '0'
+          qtyInp.step = '1'
+          qtyInp.value = String(qty || 0)
+          qtyInp.style.width = '3.2rem'
+          qtyInp.style.margin = '0 0.25rem'
+          qtyInp.style.textAlign = 'center'
+          qtyInp.oninput = function () {
+            var n = Math.floor(Number(qtyInp.value) || 0)
+            if (n < 0 || isNaN(n)) n = 0
+            setOpsQty(prodQtyMap, line.productId, n)
+            refreshHead()
+          }
+          var plus = el('button', 'btn btn-sm btn-secondary', '+')
+          plus.type = 'button'
+          plus.onclick = function () {
+            setOpsQty(prodQtyMap, line.productId, (prodQtyMap[line.productId] || 0) + 1)
+            paintProdList()
+            refreshHead()
+          }
+          act.appendChild(minus)
+          act.appendChild(qtyInp)
+          act.appendChild(plus)
+          row.appendChild(thumb)
+          row.appendChild(left)
+          row.appendChild(act)
+          prodList.appendChild(row)
         })(prodDraftLines[i])
       }
       if (!shown) {
@@ -1743,17 +1795,18 @@
     var i
     for (i = 0; i < prodDraftLines.length; i++) {
       var line = prodDraftLines[i]
-      var qty = Number(prodQtyMap[line.productId]) || 0
-      if (qty < 0 || qty !== Math.floor(qty)) {
+      var qty = Math.floor(Number(prodQtyMap[line.productId]) || 0)
+      if (qty < 0 || isNaN(qty)) {
         Lela.toast('Cantidades inválidas', 'err')
         return
       }
       if (qty > 0) totalAdd += qty
+      var p = findProduct(line.productId)
       payload.push({
         productId: line.productId,
         name: line.name || '',
         sold: line.sold || 0,
-        stock: line.stock || 0,
+        stock: p ? stockOf(p) : line.stock || 0,
         quantity: qty,
       })
     }
@@ -1768,7 +1821,18 @@
         return
       }
       closeOpsOverlay()
-      Lela.toast('Producción sumada · +' + totalAdd + ' al stock', 'ok')
+      var detail = ''
+      if (res.added && res.added.length === 1) {
+        detail =
+          ' · ' +
+          res.added[0].name +
+          ' queda en ' +
+          res.added[0].stockAfter
+      }
+      Lela.toast(
+        'Producción sumada · +' + totalAdd + ' al stock' + detail,
+        'ok'
+      )
       if (opsHostMain) rerender(Lela.screens.inv, opsHostMain)
     })
   }

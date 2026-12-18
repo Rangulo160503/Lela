@@ -91,6 +91,20 @@ export function createProductsRepo(db: AppDatabase) {
         `UPDATE products SET physical_stock = ?, updated_at = ? WHERE id = ?`,
       ).run(physicalStock, new Date().toISOString(), productId)
     },
+
+    /** Suma atómica (producción): evita leer stock viejo y no aplicar el +. */
+    addStock(productId: string, delta: number): number {
+      const qty = Math.floor(Number(delta) || 0)
+      if (!qty) return 0
+      const info = db
+        .prepare(
+          `UPDATE products
+           SET physical_stock = physical_stock + ?, updated_at = ?
+           WHERE id = ? AND active = 1`,
+        )
+        .run(qty, new Date().toISOString(), productId)
+      return Number(info.changes) || 0
+    },
   }
 }
 

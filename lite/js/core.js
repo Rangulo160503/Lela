@@ -60,6 +60,12 @@
     if (c === 'empty_production') {
       return 'Indicá cuánto produjo con el botón +.'
     }
+    if (c === 'product_not_found') {
+      return 'Ese producto no está activo en el catálogo.'
+    }
+    if (c === 'invalid_quantity') {
+      return 'Cantidad inválida.'
+    }
     if (!c || c === 'null' || c === 'undefined') {
       return fallback || 'No se pudo completar.'
     }

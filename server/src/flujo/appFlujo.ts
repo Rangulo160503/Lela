@@ -161,21 +161,41 @@ export function createAppFlujo(deps: Deps): IAppFlujo {
 
     saveProductionSheet(lines: ProductionDraftLine[]) {
       const today = localDateKey()
+      const normalized: {
+        productId: string
+        name: string
+        sold: number
+        stock: number
+        quantity: number
+      }[] = []
+
       for (const line of lines) {
-        if (!Number.isInteger(line.quantity) || line.quantity < 0) {
+        const quantity = Math.floor(Number(line.quantity))
+        if (!Number.isFinite(quantity) || quantity < 0) {
           return { ok: false, error: 'invalid_quantity' }
         }
+        if (quantity === 0) continue
+        const productId = String(line.productId || '')
+        if (!productId) {
+          return { ok: false, error: 'invalid_quantity' }
+        }
+        normalized.push({
+          productId,
+          name: String(line.name || ''),
+          sold: Math.floor(Number(line.sold) || 0),
+          stock: Math.floor(Number(line.stock) || 0),
+          quantity,
+        })
       }
 
-      const produced = lines.filter((line) => line.quantity > 0)
-      if (!produced.length) {
+      if (!normalized.length) {
         return { ok: false, error: 'empty_production' }
       }
 
       const existingId = deps.production.findIdByBusinessDate(today)
       const sheetId = existingId ?? randomUUID()
       const createdAt = new Date().toISOString()
-      const sheetLines = produced.map((line) => ({
+      const sheetLines = normalized.map((line) => ({
         productId: line.productId,
         name: line.name,
         sold: line.sold,
@@ -190,17 +210,46 @@ export function createAppFlujo(deps: Deps): IAppFlujo {
         lines: sheetLines,
       }
 
+      const added: { productId: string; name: string; quantity: number; stockAfter: number }[] =
+        []
+
       const tx = deps.db.transaction(() => {
-        /* Releer stock dentro de la tx para sumar bien si hay varias líneas */
-        for (const line of produced) {
-          const product = deps.products
-            .listActive()
-            .find((p) => p.id === line.productId)
-          if (!product) continue
-          const next = product.physicalStock + line.quantity
-          deps.products.updateStock(product.id, next)
+        for (const line of normalized) {
+          const beforeRow = deps.db
+            .prepare(
+              `SELECT name, physical_stock as physicalStock FROM products WHERE id=? AND active=1`,
+            )
+            .get(line.productId) as
+            | { name: string; physicalStock: number }
+            | undefined
+          if (!beforeRow) {
+            throw Object.assign(new Error('prod_missing'), {
+              result: {
+                ok: false as const,
+                error: 'product_not_found' as const,
+                productId: line.productId,
+              },
+            })
+          }
+          const changes = deps.products.addStock(line.productId, line.quantity)
+          if (changes !== 1) {
+            throw Object.assign(new Error('prod_missing'), {
+              result: {
+                ok: false as const,
+                error: 'product_not_found' as const,
+                productId: line.productId,
+              },
+            })
+          }
+          const stockAfter = beforeRow.physicalStock + line.quantity
+          added.push({
+            productId: line.productId,
+            name: beforeRow.name || line.name,
+            quantity: line.quantity,
+            stockAfter,
+          })
           deps.movements.insert({
-            productId: product.id,
+            productId: line.productId,
             quantityDelta: line.quantity,
             reason: 'produccion',
             referenceType: 'production',
@@ -215,9 +264,16 @@ export function createAppFlujo(deps: Deps): IAppFlujo {
         }
       })
 
-      tx()
+      try {
+        tx()
+      } catch (err) {
+        const result = (err as { result?: { ok: false; error: string } })?.result
+        if (result) return result
+        throw err
+      }
+
       notify()
-      return { ok: true, sheet }
+      return { ok: true as const, sheet, added }
     },
 
     applyMerma(productId, quantity, reason) {
