@@ -18,6 +18,11 @@ data/recovery/
 # Catálogo empaquetado para restaurar en otras PCs vía Iniciar.bat
 !data/bundled/
 !data/bundled/**
+# Foto de analisis (push panaderia / pull aqui) — repo publico a proposito
+!data/satelite/
+!data/satelite/**
+data/satelite/*.sqlite-wal
+data/satelite/*.sqlite-shm
 data/uploads/**
 !data/uploads/.keep
 data/legacy-imported.json
@@ -56,3 +61,8 @@ agent-transcripts/
 .cursorignore
 desktop/.brand-stamp
 Panaderia Lela.lnk
+satellite/origen.txt
+satellite/live.json
+satellite/status.json
+satellite/resumen.txt
+satellite/*.tmp

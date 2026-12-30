@@ -16,9 +16,8 @@ UI estática con Actions → Pages:
 
 | Archivo | Qué hace |
 |---------|----------|
-| **`Reiniciar.bat`** | Apaga si estaba corriendo, `git pull`, `npm install` + build, enciende `:3000` + túnel |
+| **`Reiniciar.bat`** | Único botón en panadería: sube datos, `git pull`, instala, enciende `:3000` + túnel |
 | **`Escritorio.bat`** / acceso **Panadería Lela** | Icono espiga (Escritorio + carpeta del programa); no dice Electron |
-| **`Reiniciar.bat`** | Ya no pisa `iniciar-todo.ps1` desde GitHub (eso borraba el escritorio); al arrancar crea el logo y abre la ventana |
 
 También sirve tras **Download ZIP** de [github.com/Rangulo160503/Lela](https://github.com/Rangulo160503/Lela) (primera vez necesita Internet).
 
@@ -62,6 +61,14 @@ npm.cmd run pack:portable
 - Si existe `data/` junto al programa con una BD más completa, se migra sola a AppData
 - Respaldos: `...\data\backups\` · seguridad ante update: `%LOCALAPPDATA%\PanaderiaLela\safety\`
 - Override: variable `LELA_DATA_DIR`
+
+## Datos para análisis (mismo repo, público)
+
+La panadería solo usa **`Reiniciar.bat`**: sube la foto, baja código y enciende. Aquí **`TraerDatos.bat`**. Foto en `data/satelite/`. Tarea 21:00 queda programada sola.
+
+La caja sigue en `%LOCALAPPDATA%\PanaderiaLela\data`. El snapshot no restaura esa BD.
+
+GitHub pide login **para subir** (el pull público no escribe). Si Windows abre el navegador la primera vez, hay que aceptar; después queda guardado.
 
 ## Arquitectura
 

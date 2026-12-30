@@ -4,7 +4,7 @@ cd /d "%~dp0"
 title Panaderia Lela - Reiniciar
 echo.
 echo  Reiniciando Panaderia Lela...
-echo  (apaga si esta corriendo, actualiza, enciende y abre tunel)
+echo  Un solo paso: sube datos, baja actualizacion y enciende la caja.
 echo.
 
 REM Apaga servidor/tunel sin pausa (si no hay nada, sigue)

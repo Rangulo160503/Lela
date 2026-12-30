@@ -352,6 +352,19 @@ Write-Host ''
 New-Item -ItemType Directory -Force -Path (Join-Path $Root 'data\backups') | Out-Null
 New-Item -ItemType Directory -Force -Path (Join-Path $Root 'data\uploads') | Out-Null
 
+function Send-LelaDatos {
+  $enviar = Join-Path $Root 'scripts\enviar-datos.ps1'
+  if (-not (Test-Path $enviar)) {
+    Write-Host '  (envio de datos: llega con esta actualizacion; se reintenta al final)'
+    return
+  }
+  try {
+    & powershell -NoProfile -ExecutionPolicy Bypass -File $enviar
+  } catch {
+    Write-Host ('  AVISO envio datos: ' + $_.Exception.Message)
+  }
+}
+
 Write-Host '  1) Cerrando instancias anteriores...'
 Stop-LelaAll
 Start-Sleep -Seconds 1
@@ -359,7 +372,10 @@ Start-Sleep -Seconds 1
 Write-Host '  2) Comprobando Git...'
 Ensure-Git
 
-Write-Host '  3) Pull desde GitHub (preserva data/)...'
+Write-Host '  3) Subiendo datos de la panaderia...'
+Send-LelaDatos
+
+Write-Host '  4) Bajando actualizacion desde GitHub (preserva data/)...'
 try {
   Update-FromGitHub
 } catch {
@@ -367,13 +383,13 @@ try {
   Write-Host '  Se continua con la version local.'
 }
 
-Write-Host '  4) Comprobando Node.js...'
+Write-Host '  5) Comprobando Node.js...'
 $null = Ensure-Node
 
-Write-Host '  5) Dependencias...'
+Write-Host '  6) Dependencias...'
 Install-Dependencies
 
-Write-Host '  5b) Datos empaquetados (si la BD local esta vacia o incompleta)...'
+Write-Host '  6b) Datos empaquetados (si la BD local esta vacia o incompleta)...'
 try {
   $ensureJs = Join-Path $Root 'scripts\ensure-bundled-data.mjs'
   if (Test-Path $ensureJs) {
@@ -387,7 +403,18 @@ try {
   Write-Host ('  AVISO: no se pudo restaurar bundle: ' + $_.Exception.Message)
 }
 
-Write-Host '  6) UI React (build)...'
+Write-Host '  6c) Subiendo datos otra vez + envio diario automatico...'
+Send-LelaDatos
+try {
+  $prog = Join-Path $Root 'scripts\programar-envio-diario.ps1'
+  if (Test-Path $prog) {
+    & powershell -NoProfile -ExecutionPolicy Bypass -File $prog
+  }
+} catch {
+  Write-Host ('  AVISO tarea diaria: ' + $_.Exception.Message)
+}
+
+Write-Host '  7) UI React (build)...'
 Invoke-Npm -NpmArguments @('run', 'build:web')
 
 if (-not (Test-Path (Join-Path $Root 'lite\index.html'))) {
@@ -398,7 +425,7 @@ $serverLog = Join-Path $Root 'server-log.txt'
 $serverErr = Join-Path $Root 'server-err.txt'
 Remove-Item $serverLog, $serverErr -Force -ErrorAction SilentlyContinue
 
-Write-Host '  7) Servidor en http://127.0.0.1:3000 ...'
+Write-Host '  8) Servidor en http://127.0.0.1:3000 ...'
 # Rutas con espacios (ej. "Hp 600 G1"): Start-Process no cita ArgumentList solo;
 # hay que pasar UNA cadena con comillas embebidas.
 if (Test-Path $nodeExe) {
