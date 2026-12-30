@@ -43,7 +43,10 @@ function Stop-LelaAll {
 
 function Invoke-Git {
   param([Parameter(Mandatory = $true)][string[]]$GitArgs)
-  return Invoke-LelaGit -GitArgs $GitArgs -Mode 'anon' -RepoRoot $Root
+  $code = Invoke-LelaGit -GitArgs $GitArgs -Mode 'anon' -RepoRoot $Root
+  if ($code -eq 0) { return 0 }
+  # GitHub a veces pide autenticacion hasta en repo publico.
+  return Invoke-LelaGit -GitArgs $GitArgs -Mode 'push' -RepoRoot $Root
 }
 
 function Get-NodeVersionObject([string]$VersionText) {
@@ -155,17 +158,18 @@ function Update-FromGitHub {
       throw 'git fetch fallo (revisa Internet / acceso a GitHub).'
     }
 
-    # ZIP / carpeta suelta: untracked bloquean checkout.
-    # NUNCA borrar data/ ni runtime/ ni .git — ahi viven ventas y catálogo.
-    Write-Host '  Preparando checkout (preserva data/ y runtime/)...'
-    Get-ChildItem -LiteralPath $Root -Force | Where-Object {
-      $_.Name -notin @('.git', 'runtime', 'data')
-    } | ForEach-Object {
-      Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction SilentlyContinue
-    }
+    # ZIP de GitHub no trae .git. reset --hard deja el codigo igual a origin/main
+    # y puede pisar archivos sueltos del ZIP. NUNCA borra AppData.
+    $prevHead = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    $null = & git rev-parse --verify HEAD 2>$null
+    $hasHead = ($LASTEXITCODE -eq 0)
+    $ErrorActionPreference = $prevHead
 
-    $code = Invoke-Git @('checkout', '-f', '-B', $Branch, "origin/$Branch")
-    if ($code -ne 0) { throw 'git checkout fallo.' }
+    if ($hasHead) {
+      $code = Invoke-Git @('checkout', '-f', '-B', $Branch, "origin/$Branch")
+      if ($code -ne 0) { throw 'git checkout fallo.' }
+    }
 
     $code = Invoke-Git @('reset', '--hard', "origin/$Branch")
     if ($code -ne 0) { throw 'git reset --hard fallo.' }
@@ -442,6 +446,7 @@ for ($i = 0; $i -lt 60; $i++) {
     if (Test-Path $serverErr) { Get-Content $serverErr -ErrorAction SilentlyContinue | Select-Object -Last 40 | ForEach-Object { Write-Host $_ } }
     Write-Host '  --- server-log.txt ---'
     if (Test-Path $serverLog) { Get-Content $serverLog -ErrorAction SilentlyContinue | Select-Object -Last 40 | ForEach-Object { Write-Host $_ } }
+    $null = Open-DesktopApp
     exit 1
   }
   if (($i % 5) -eq 0) {
@@ -456,6 +461,7 @@ if (-not $ready) {
   Write-Host '  ERROR: el servidor no respondio en :3000'
   Write-Host '  Mira server-log.txt / server-err.txt'
   if (Test-Path $serverErr) { Get-Content $serverErr -ErrorAction SilentlyContinue | Select-Object -Last 30 | ForEach-Object { Write-Host $_ } }
+  $null = Open-DesktopApp
   exit 1
 }
 Write-Host '  Servidor OK'
@@ -481,9 +487,9 @@ for ($i = 0; $i -lt 120; $i++) {
 }
 
 if (-not $url) {
-  Write-Host '  ERROR: no se obtuvo URL del tunel. Mira tunel-log.txt'
+  Write-Host '  AVISO: no se obtuvo URL del tunel. Mira tunel-log.txt'
   Write-Host '  Local sigue en http://127.0.0.1:3000'
-  exit 1
+  $url = 'http://127.0.0.1:3000/'
 }
 
 Set-Content -Path $urlFile -Value $url -Encoding ascii
@@ -558,7 +564,12 @@ if (-not (Open-DesktopApp)) {
 Start-Sleep -Seconds 1
 $null = Open-Browser $url
 
-while (-not $tunnel.HasExited) {
-  Start-Sleep -Seconds 5
+if ($tunnel -and -not $tunnel.HasExited) {
+  while (-not $tunnel.HasExited) {
+    Start-Sleep -Seconds 5
+  }
+  Write-Host '  Tunel cerrado.'
+} else {
+  Write-Host '  Caja local abierta. El tunel no esta activo.'
+  while ($true) { Start-Sleep -Seconds 30 }
 }
-Write-Host '  Tunel cerrado.'

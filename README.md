@@ -12,16 +12,18 @@ UI estática con Actions → Pages:
 
 ## Arranque en la PC de la panadería
 
-**Personal de panadería (cero técnico):** encienden la PC o tocan el icono **Panadería Lela**. Es el único botón. En la carpeta del programa no hay archivos `.bat`.
+**Primera vez / reinstalar:** en [github.com/Rangulo160503/Lela](https://github.com/Rangulo160503/Lela) usar **Code → Download ZIP**, extraer y tocar **`Inicio.bat`** (único botón de la carpeta). Ese botón actualiza el icono **Panadería Lela** del Escritorio y corre el ciclo. No borra `%LOCALAPPDATA%\PanaderiaLela\data`. El ZIP de GitHub trae el código publicado; `Inicio.bat` instala Git/Node/npm la primera vez.
+
+**Personal de panadería (cero técnico):** encienden la PC o tocan el icono **Panadería Lela**. Ese icono es el inicio y el fin: abre el ciclo; cerrar la ventana apaga la caja.
 
 | Qué ven ellos | Qué hace por detrás |
 |---------|----------|
-| Icono **Panadería Lela** (Escritorio e Inicio de Windows) | Arranca el ciclo. Si la caja ya está abierta: solo sube datos, no apaga `:3000`. Si está cerrada: sube, actualiza y enciende. Aunque el acceso apunte a `PanaderiaLela.exe`, ese exe lanza el mismo ciclo |
+| `Inicio.bat` (solo al instalar o reinstalar el ZIP) | Recrea el icono del Escritorio y arranca el ciclo |
+| Icono **Panadería Lela** (Escritorio e Inicio de Windows) | Arranca el ciclo y abre la caja. Si GitHub falla, igual abre el sistema local |
+| Cerrar la ventana | Fin del ciclo |
 | Encender la PC | El ciclo de arranque, solo |
 
-También sirve tras **Download ZIP** de [github.com/Rangulo160503/Lela](https://github.com/Rangulo160503/Lela) (primera vez necesita Internet).
-
-Portable empaquetado: `npm run pack:portable` → `Panaderia-Lela.zip`.
+La vía de instalación es **Download ZIP** de GitHub, no un ZIP armado a mano.
 
 Usuarios: `admin` / `1234` · `empleado` / `0000` · Ver `LEEME.txt`.
 
@@ -29,7 +31,7 @@ Usuarios: `admin` / `1234` · `empleado` / `0000` · Ver `LEEME.txt`.
 
 ### Escritorio (marca propia)
 
-Misma UI/API en ventana nativa **Panadería Lela** (icono espiga; barra de tareas / Administrador de tareas no muestran “Electron”). El icono del Escritorio abre esa ventana al terminar el ciclo. Si `:3000` ya está arriba, solo abre la ventana; si no, arranca el servidor.
+Misma UI/API en ventana nativa **Panadería Lela** (icono espiga; barra de tareas / Administrador de tareas no muestran “Electron”). El icono del Escritorio corre el ciclo y abre esa ventana. Cerrar la ventana termina el ciclo.
 
 ```powershell
 npm.cmd run desktop:brand

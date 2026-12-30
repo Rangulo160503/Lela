@@ -19,13 +19,11 @@ function Set-LelaGitSilentConfig {
   $ErrorActionPreference = 'Continue'
   Push-Location $RepoRoot
   try {
-    # Local: vaciar helper (anula GCM del sistema) y usar solo el almacen de Windows.
-    # PowerShell se come el argumento vacio; cmd.exe si lo pasa a git.
+    # No dejar credential.interactive=never en el repo: eso rompe un git pull manual.
+    # El silencio del personal lo ponen las variables de entorno y git -c en cada comando.
     & git config --local --unset-all credential.helper 2>$null | Out-Null
-    cmd.exe /c 'git config --local --add credential.helper ""' | Out-Null
-    cmd.exe /c 'git config --local --add credential.helper wincred' | Out-Null
-    & git config --local credential.interactive 'never' | Out-Null
-    & git config --local credential.guiPrompt 'false' | Out-Null
+    & git config --local --unset credential.interactive 2>$null | Out-Null
+    & git config --local --unset credential.guiPrompt 2>$null | Out-Null
   } finally {
     Pop-Location
     $ErrorActionPreference = $prev

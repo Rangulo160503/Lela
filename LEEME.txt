@@ -1,16 +1,21 @@
 PANADERIA LELA — INSTRUCCIONES
 ===============================
 
-OPCION A — ZIP / carpeta en la PC de la panaderia
+OPCION A — Descargar el repo desde GitHub (Download ZIP)
 -------------------------------------------------
-1) Extraiga la carpeta en la COMPUTADORA PRINCIPAL
+1) En https://github.com/Rangulo160503/Lela
+   Code → Download ZIP.
+   Extraiga la carpeta en la COMPUTADORA PRINCIPAL
    (ej. C:\Panaderia-Lela).
+   Toque Inicio.bat (unico boton de la carpeta).
+   Eso actualiza el icono del Escritorio y arranca el ciclo.
+   No borra las ventas: estan en %LOCALAPPDATA%\PanaderiaLela\data
 2) Personal de la panaderia (cero tecnico):
    - Encienden la PC, o tocan el icono "Panaderia Lela" del Escritorio.
-   - Ese icono es el unico boton. No hay archivos .bat.
+   - Ese icono es el inicio. Cerrar la ventana es el fin.
    - Si la caja ya esta abierta, el mismo icono solo manda los datos.
      No apaga la caja. Siguen vendiendo.
-   El icono sube datos, actualiza y enciende la caja.
+   El icono sube datos, actualiza y enciende la caja. Si GitHub falla, la caja igual abre.
    Tambien queda en Inicio de Windows: al prender la PC arranca sola.
    - NO borra datos: BD vive en %LOCALAPPDATA%\PanaderiaLela\data
 3) Acceso segun dispositivo:
@@ -46,14 +51,15 @@ OPCION B — Descargar desde GitHub
 ---------------------------------
 1) En https://github.com/Rangulo160503/Lela
    Code → Download ZIP → extraer.
-2) Tocar el icono Panaderia Lela del Escritorio
-   (la primera vez, crear ese acceso con scripts\crear-acceso-lela.ps1).
+2) Tocar Inicio.bat (unico boton de la carpeta).
+   Actualiza el icono del Escritorio y corre el ciclo.
    La primera vez necesita Internet (Git/Node + npm + tunel).
    No hace falta Python ni Visual Studio: usa binarios precompilados.
+3) Despues, el personal solo usa el icono Panaderia Lela del Escritorio.
 
 Si el arranque fallo a medias (npm / Python / remote origin):
   - Borrar la carpeta node_modules
-  - Volver a tocar el icono Panaderia Lela (se limpia solo y reintenta)
+  - Volver a tocar Inicio.bat (reintenta sin vaciar AppData)
   - O descargar de nuevo el ZIP; los datos ya no dependen de la carpeta del ZIP
     (estan en %LOCALAPPDATA%\PanaderiaLela\data)
 

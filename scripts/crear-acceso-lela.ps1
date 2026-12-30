@@ -1,5 +1,5 @@
 # Icono "Panaderia Lela" en Escritorio + Inicio de Windows.
-# El personal solo ve el logo; no abre archivos .bat.
+# El personal solo ve el logo. El boton de carpeta es Inicio.bat (solo ZIP).
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $PSScriptRoot
 # PC de analisis: no retarget al ciclo (evita reset/push de esta laptop).
@@ -34,13 +34,9 @@ function New-LelaShortcut([string]$LnkPath) {
 
 $paths = @(
   (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Panaderia Lela.lnk'),
-  (Join-Path $Root 'Panaderia Lela.lnk'),
-  (Join-Path $env:USERPROFILE 'Desktop\Panaderia Lela.lnk')
+  (Join-Path $env:USERPROFILE 'Desktop\Panaderia Lela.lnk'),
+  (Join-Path ([Environment]::GetFolderPath('Startup')) 'Panaderia Lela.lnk')
 )
-# Inicio de Windows: solo en la PC de caja (Reiniciar pone LELA_INSTALL_STARTUP=1)
-if ($env:LELA_INSTALL_STARTUP -eq '1') {
-  $paths += (Join-Path ([Environment]::GetFolderPath('Startup')) 'Panaderia Lela.lnk')
-}
 $common = [Environment]::GetFolderPath('CommonDesktopDirectory')
 if ($common) { $paths += (Join-Path $common 'Panaderia Lela.lnk') }
 
@@ -48,4 +44,10 @@ foreach ($p in ($paths | Select-Object -Unique)) {
   try { New-LelaShortcut $p } catch {
     Write-Host ("  (omitido) " + $p + " - " + $_.Exception.Message)
   }
+}
+
+# Un solo boton en la carpeta: Inicio.bat. Quitar acceso duplicado si existia.
+$folderLnk = Join-Path $Root 'Panaderia Lela.lnk'
+if (Test-Path $folderLnk) {
+  Remove-Item -LiteralPath $folderLnk -Force -ErrorAction SilentlyContinue
 }

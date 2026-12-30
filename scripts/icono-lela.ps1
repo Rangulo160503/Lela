@@ -41,6 +41,14 @@ function Ensure-IniciarTodo {
   return $iniciar
 }
 
+$crear = Join-Path $Root 'scripts\crear-acceso-lela.ps1'
+if (Test-Path $crear) {
+  $env:LELA_INSTALL_STARTUP = '1'
+  try {
+    & powershell -NoProfile -ExecutionPolicy Bypass -File $crear
+  } catch { }
+}
+
 if (Test-CajaAbierta) {
   $enviar = Join-Path $Root 'scripts\enviar-datos.ps1'
   if (Test-Path $enviar) {
@@ -53,6 +61,9 @@ if (Test-CajaAbierta) {
 }
 
 $iniciar = Ensure-IniciarTodo
-if (-not (Test-Path $iniciar)) { exit 1 }
-& powershell -NoProfile -ExecutionPolicy Bypass -File $iniciar
-exit $LASTEXITCODE
+if (Test-Path $iniciar) {
+  & powershell -NoProfile -ExecutionPolicy Bypass -File $iniciar
+}
+Open-VentanaLela
+if (Test-CajaAbierta) { exit 0 }
+exit 1

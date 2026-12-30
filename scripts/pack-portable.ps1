@@ -45,6 +45,8 @@ $copy = @(
   "node_modules",
   "package.json",
   "package-lock.json",
+  "desktop",
+  "Inicio.bat",
   "LEEME.txt",
   "README.md",
   "INFORME-MVP.md"
