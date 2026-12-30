@@ -8,6 +8,8 @@ OPCION A — ZIP / carpeta en la PC de la panaderia
 2) Personal de la panaderia (cero tecnico):
    - Encienden la PC, o tocan el icono "Panaderia Lela" del Escritorio.
    - No abren archivos .bat ni carpetas.
+   - Si la caja ya esta abierta, el mismo icono solo manda los datos.
+     No apaga la caja. Siguen vendiendo.
    El icono sube datos, actualiza y enciende la caja.
    Tambien queda en Inicio de Windows: al prender la PC arranca sola.
    - NO borra datos: BD vive en %LOCALAPPDATA%\PanaderiaLela\data
@@ -24,7 +26,8 @@ OPCION A — ZIP / carpeta en la PC de la panaderia
    Al dia siguiente: prenden la PC o tocan el icono Panaderia Lela.
 
 Personal:
-  Icono "Panaderia Lela"  = subir datos + actualizar + encender
+  Toque el icono "Panaderia Lela". Nada mas.
+  Si la caja ya esta abierta, no se cierra.
 
 ESCRITORIO — App propia (logo Lela, no "Electron")
 --------------------------------------------------
@@ -33,7 +36,8 @@ ESCRITORIO — App propia (logo Lela, no "Electron")
 
 DATOS PARA ANALISIS
 -------------------
-  Panaderia: icono Panaderia Lela (o encender la PC).
+  Panaderia: toque el icono Panaderia Lela (o encender la PC).
+  Si la caja ya esta abierta, el icono solo manda los datos. No la apaga.
   No aparece ventana de GitHub. Si no hay permiso guardado, la caja igual abre.
   Analisis:  TraerDatos.bat  = trae la ultima foto desde GitHub.
   No pisa la caja (AppData).

@@ -5,13 +5,13 @@ REM Personal 0 tecnico: nunca abrir ventana de login GitHub
 set "GIT_TERMINAL_PROMPT=0"
 set "GCM_INTERACTIVE=0"
 set "GCM_GUI_PROMPT=0"
-title Panaderia Lela - Reiniciar
+title Panaderia Lela
 echo.
-echo  Reiniciando Panaderia Lela...
-echo  Un solo paso: sube datos, baja actualizacion y enciende la caja.
+echo  Panaderia Lela...
 echo.
 
-REM Apaga servidor/tunel sin pausa (si no hay nada, sigue)
+REM Si la caja ya esta abierta, no apagar: el icono usa icono-lela.ps1.
+REM Este bat sigue siendo el ciclo completo cuando hay que encender de cero.
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\stop-lela.ps1"
 echo.
 

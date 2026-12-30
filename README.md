@@ -16,8 +16,8 @@ UI estática con Actions → Pages:
 
 | Qué ven ellos | Qué hace por detrás |
 |---------|----------|
-| Icono **Panadería Lela** (Escritorio e Inicio de Windows) | Sube datos, actualiza, enciende `:3000` + túnel |
-| Encender la PC | El mismo ciclo, solo |
+| Icono **Panadería Lela** (Escritorio e Inicio de Windows) | Si la caja ya está abierta: solo sube datos, no apaga `:3000`. Si está cerrada: sube, actualiza y enciende |
+| Encender la PC | El ciclo de arranque, solo |
 
 También sirve tras **Download ZIP** de [github.com/Rangulo160503/Lela](https://github.com/Rangulo160503/Lela) (primera vez necesita Internet).
 
@@ -68,7 +68,7 @@ La panadería solo usa el icono **Panadería Lela** (o enciende la PC). Aquí **
 
 La caja sigue en `%LOCALAPPDATA%\PanaderiaLela\data`. El snapshot no restaura esa BD.
 
-El icono primero baja la actualización (repo público, sin login) y después sube la foto. **No** aparece ventana de GitHub. Si esa PC aún no tiene permiso de escritura guardado, la caja igual enciende y el envío se omite.
+Si la caja ya está abierta, el icono solo sube la foto y no reinicia. Si está cerrada, primero baja la actualización (repo público, sin login) y después sube. **No** aparece ventana de GitHub. Si esa PC aún no tiene permiso de escritura guardado, la caja igual sigue y el envío se omite.
 
 ## Arquitectura
 
