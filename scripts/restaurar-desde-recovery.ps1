@@ -34,4 +34,4 @@ foreach ($dir in $targets) {
 }
 
 Write-Host ''
-Write-Host 'Listo. Ejecuta Reiniciar.bat y verifica Catalogo /menu.'
+Write-Host 'Listo. Toca el icono Panaderia Lela y verifica Catalogo /menu.'

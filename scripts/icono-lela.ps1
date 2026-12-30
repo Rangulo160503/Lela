@@ -1,4 +1,4 @@
-# Lo llama el icono Panaderia Lela.
+# Unico arranque visible: icono Panaderia Lela del Escritorio.
 # Si la caja ya esta abierta: solo sube datos. No apaga el servidor.
 # Si la caja esta cerrada: ciclo completo (actualizar y encender).
 $ErrorActionPreference = 'Continue'
@@ -30,6 +30,17 @@ function Open-VentanaLela {
   }
 }
 
+function Ensure-IniciarTodo {
+  $iniciar = Join-Path $Root 'scripts\iniciar-todo.ps1'
+  if (Test-Path $iniciar) { return $iniciar }
+  try {
+    $u = 'https://raw.githubusercontent.com/Rangulo160503/Lela/main/scripts/iniciar-todo.ps1'
+    New-Item -ItemType Directory -Force -Path (Split-Path $iniciar) | Out-Null
+    Invoke-WebRequest -Uri $u -OutFile $iniciar -UseBasicParsing
+  } catch { }
+  return $iniciar
+}
+
 if (Test-CajaAbierta) {
   $enviar = Join-Path $Root 'scripts\enviar-datos.ps1'
   if (Test-Path $enviar) {
@@ -41,9 +52,7 @@ if (Test-CajaAbierta) {
   exit 0
 }
 
-$bat = Join-Path $Root 'Reiniciar.bat'
-if (Test-Path $bat) {
-  $p = Start-Process -FilePath $bat -WorkingDirectory $Root -Wait -PassThru
-  exit $p.ExitCode
-}
-exit 1
+$iniciar = Ensure-IniciarTodo
+if (-not (Test-Path $iniciar)) { exit 1 }
+& powershell -NoProfile -ExecutionPolicy Bypass -File $iniciar
+exit $LASTEXITCODE

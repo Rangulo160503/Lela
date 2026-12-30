@@ -12,7 +12,7 @@ UI estática con Actions → Pages:
 
 ## Arranque en la PC de la panadería
 
-**Personal de panadería (cero técnico):** encienden la PC o tocan el icono **Panadería Lela**. No usan archivos `.bat`.
+**Personal de panadería (cero técnico):** encienden la PC o tocan el icono **Panadería Lela**. Es el único botón. En la carpeta del programa no hay archivos `.bat`.
 
 | Qué ven ellos | Qué hace por detrás |
 |---------|----------|
@@ -29,7 +29,7 @@ Usuarios: `admin` / `1234` · `empleado` / `0000` · Ver `LEEME.txt`.
 
 ### Escritorio (marca propia)
 
-Misma UI/API en ventana nativa **Panadería Lela** (icono espiga; barra de tareas / Administrador de tareas no muestran “Electron”). `Reiniciar.bat` también abre esa ventana al terminar. Si `:3000` ya está arriba, solo abre la ventana; si no, arranca el servidor.
+Misma UI/API en ventana nativa **Panadería Lela** (icono espiga; barra de tareas / Administrador de tareas no muestran “Electron”). El icono del Escritorio abre esa ventana al terminar el ciclo. Si `:3000` ya está arriba, solo abre la ventana; si no, arranca el servidor.
 
 ```powershell
 npm.cmd run desktop:brand
@@ -37,7 +37,7 @@ npm.cmd run desktop:shortcut
 npm.cmd run desktop
 ```
 
-o doble clic en **`Escritorio.bat`** / el acceso del Escritorio.
+El personal solo usa el acceso **Panadería Lela** del Escritorio.
 ## Desarrollo
 
 ```powershell
@@ -56,7 +56,7 @@ npm.cmd run pack:portable
 ## Datos
 
 - SQLite durable (no se borra con git pull / ZIP): `%LOCALAPPDATA%\PanaderiaLela\data\panaderia-lela.sqlite`
-- Catálogo en git: `data/bundled/panaderia-lela.sqlite` — `Reiniciar.bat` lo restaura si la PC tiene menos productos y **fusiona promos faltantes** (p. ej. Promo bonetes) sin pisar ventas
+- Catálogo en git: `data/bundled/panaderia-lela.sqlite` — el icono **Panadería Lela** lo restaura si la PC tiene menos productos y **fusiona promos faltantes** (p. ej. Promo bonetes) sin pisar ventas
 - Productos clave (manitas, bonetes) se reactivan si vinieran inactivos
 - Si existe `data/` junto al programa con una BD más completa, se migra sola a AppData
 - Respaldos: `...\data\backups\` · seguridad ante update: `%LOCALAPPDATA%\PanaderiaLela\safety\`
@@ -64,7 +64,7 @@ npm.cmd run pack:portable
 
 ## Datos para análisis (mismo repo, público)
 
-La panadería solo usa el icono **Panadería Lela** (o enciende la PC). Aquí **`TraerDatos.bat`**. Foto en `data/satelite/`. Tarea 21:00 queda programada sola.
+La panadería solo usa el icono **Panadería Lela** (o enciende la PC). Aquí el análisis se trae con `scripts/traer-datos.ps1`. Foto en `data/satelite/`. Tarea 21:00 queda programada sola.
 
 La caja sigue en `%LOCALAPPDATA%\PanaderiaLela\data`. El snapshot no restaura esa BD.
 

@@ -1,7 +1,7 @@
 /**
  * Si la BD local tiene menos productos que data/bundled/, restaura el bundle.
  * Además, fusiona promos del bundle que falten en local (sin pisar ventas).
- * Usado por Iniciar.bat tras git pull (PC de la panadería).
+ * Usado por el ciclo del icono Panaderia Lela tras git pull (PC de la panadería).
  */
 import fs from 'node:fs'
 import os from 'node:os'

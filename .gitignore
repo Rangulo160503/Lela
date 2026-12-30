@@ -15,7 +15,7 @@ data/*.sqlite
 data/*.sqlite-*
 data/backups/
 data/recovery/
-# Catálogo empaquetado para restaurar en otras PCs vía Iniciar.bat
+# Catálogo empaquetado para restaurar en otras PCs vía icono Panaderia Lela
 !data/bundled/
 !data/bundled/**
 # Foto de analisis (push panaderia / pull aqui) — repo publico a proposito

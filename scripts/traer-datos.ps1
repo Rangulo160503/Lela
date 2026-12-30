@@ -19,7 +19,7 @@ if ($code -ne 0) {
 $db = Join-Path $Root 'data\satelite\panaderia-lela.sqlite'
 $meta = Join-Path $Root 'data\satelite\meta.json'
 if (-not (Test-Path $db)) {
-  throw 'Todavia no hay data/satelite/panaderia-lela.sqlite. En la panaderia corre Reiniciar.bat.'
+  throw 'Todavia no hay data/satelite/panaderia-lela.sqlite. En la panaderia toca el icono Panaderia Lela.'
 }
 
 Write-Host "  Copia lista: $db"
