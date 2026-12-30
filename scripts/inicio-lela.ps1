@@ -20,6 +20,14 @@ Write-Host '  ========================================'
 Write-Host '  Datos vivos: no se tocan (%LOCALAPPDATA%\PanaderiaLela\data)'
 Write-Host ''
 
+Write-Host '  Cerrando procesos colgados de un arranque anterior...'
+$stop = Join-Path $Root 'scripts\stop-lela.ps1'
+if (Test-Path $stop) {
+  & powershell -NoProfile -ExecutionPolicy Bypass -File $stop
+} else {
+  Write-Host '  AVISO: falta scripts\stop-lela.ps1'
+}
+
 . (Join-Path $Root 'scripts\git-silencio.ps1')
 $null = Save-LelaPushToken
 

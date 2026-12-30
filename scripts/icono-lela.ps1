@@ -17,6 +17,11 @@ function Test-CajaAbierta {
     $r = Invoke-WebRequest -Uri 'http://127.0.0.1:3000/' -UseBasicParsing -TimeoutSec 2
     if ($r.StatusCode -ge 200 -and $r.StatusCode -lt 500) { return $true }
   } catch { }
+  return $false
+}
+
+function Test-CajaColgada {
+  if (Test-CajaAbierta) { return $false }
   try {
     $listen = Get-NetTCPConnection -LocalPort 3000 -State Listen -ErrorAction SilentlyContinue
     if ($listen) { return $true }
@@ -50,6 +55,13 @@ if (Test-Path $crear) {
   try {
     & powershell -NoProfile -ExecutionPolicy Bypass -File $crear
   } catch { }
+}
+
+if (Test-CajaColgada) {
+  $stop = Join-Path $Root 'scripts\stop-lela.ps1'
+  if (Test-Path $stop) {
+    & powershell -NoProfile -ExecutionPolicy Bypass -File $stop
+  }
 }
 
 if (Test-CajaAbierta) {

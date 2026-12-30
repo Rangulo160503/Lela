@@ -8,7 +8,7 @@ OPCION A — Descargar el repo desde GitHub (Download ZIP)
    Extraiga la carpeta en la COMPUTADORA PRINCIPAL
    (ej. C:\Panaderia-Lela).
    Toque Inicio.bat (unico boton de la carpeta).
-   Eso actualiza el icono del Escritorio y arranca el ciclo.
+   Eso cierra procesos colgados, actualiza el icono del Escritorio y arranca el ciclo.
    No borra las ventas: estan en %LOCALAPPDATA%\PanaderiaLela\data
 2) Personal de la panaderia (cero tecnico):
    - Encienden la PC, o tocan el icono "Panaderia Lela" del Escritorio.

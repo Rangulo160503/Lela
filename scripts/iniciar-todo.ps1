@@ -24,20 +24,10 @@ $npmCmd = Join-Path $runtimeDir 'npm.cmd'
 $minGitDir = Join-Path $runtimeDir 'mingit'
 
 function Stop-LelaAll {
-  Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
-    Where-Object {
-      $_.CommandLine -and (
-        $_.CommandLine -match 'cloudflared' -or
-        $_.CommandLine -match 'trycloudflare' -or
-        $_.CommandLine -match 'server/src/index' -or
-        $_.CommandLine -match 'tsx.*index'
-      )
-    } |
-    ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
-
-  Get-NetTCPConnection -LocalPort 3000 -State Listen -ErrorAction SilentlyContinue |
-    ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }
-
+  $stop = Join-Path $Root 'scripts\stop-lela.ps1'
+  if (Test-Path $stop) {
+    & powershell -NoProfile -ExecutionPolicy Bypass -File $stop
+  }
   Remove-Item $pidFile -Force -ErrorAction SilentlyContinue
 }
 
