@@ -10,6 +10,11 @@ const { spawn } = require('child_process')
 
 const ROOT = path.join(__dirname, '..')
 const PORT = Number(process.env.PORT || 3000)
+const ANALYSIS_MARK = path.join(
+  process.env.LOCALAPPDATA || '',
+  'PanaderiaLela',
+  'solo-ventana.txt',
+)
 const APP_URL = `http://127.0.0.1:${PORT}/`
 const ICON = path.join(
   __dirname,
@@ -135,6 +140,45 @@ function createWindow() {
   return mainWindow.loadURL(APP_URL)
 }
 
+function isAnalysisWindowOnly() {
+  try {
+    return fs.existsSync(ANALYSIS_MARK)
+  } catch (_) {
+    return false
+  }
+}
+
+function startDesktopCycle() {
+  const crear = path.join(ROOT, 'scripts', 'crear-acceso-lela.ps1')
+  const vbs = path.join(ROOT, 'scripts', 'abrir-ciclo-lela.vbs')
+  const icono = path.join(ROOT, 'scripts', 'icono-lela.ps1')
+  try {
+    if (fs.existsSync(crear)) {
+      spawn(
+        'powershell.exe',
+        ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', crear],
+        { cwd: ROOT, windowsHide: true, stdio: 'ignore', detached: true },
+      ).unref()
+    }
+  } catch (_) {}
+  if (fs.existsSync(vbs)) {
+    spawn('wscript.exe', [vbs], {
+      cwd: ROOT,
+      windowsHide: true,
+      stdio: 'ignore',
+      detached: true,
+    }).unref()
+    return
+  }
+  if (fs.existsSync(icono)) {
+    spawn(
+      'powershell.exe',
+      ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', icono],
+      { cwd: ROOT, windowsHide: true, stdio: 'ignore', detached: true },
+    ).unref()
+  }
+}
+
 async function boot() {
   Menu.setApplicationMenu(null)
   if (process.platform === 'win32') {
@@ -150,6 +194,16 @@ async function boot() {
   await createWindow()
 }
 
+const fromCycle = process.env.LELA_FROM_CYCLE === '1'
+const launchCycle =
+  process.platform === 'win32' && !fromCycle && !isAnalysisWindowOnly()
+
+if (launchCycle) {
+  app.whenReady().then(() => {
+    startDesktopCycle()
+    app.quit()
+  })
+} else {
 const gotLock = app.requestSingleInstanceLock()
 if (!gotLock) {
   app.quit()
@@ -183,4 +237,5 @@ if (!gotLock) {
       } catch (_) {}
     }
   })
+}
 }

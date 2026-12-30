@@ -85,6 +85,7 @@ $exe = Join-Path $Root 'node_modules\electron\dist\PanaderiaLela.exe'
 $null = Install-Shortcuts
 
 try {
+  $env:LELA_FROM_CYCLE = '1'
   Start-Process -FilePath $exe -ArgumentList "`"$Root`"" -WorkingDirectory $Root
   Write-Step 'Ventana Panaderia Lela abierta.'
   exit 0

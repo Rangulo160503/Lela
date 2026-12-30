@@ -2,6 +2,9 @@
 # El personal solo ve el logo; no abre archivos .bat.
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $PSScriptRoot
+# PC de analisis: no retarget al ciclo (evita reset/push de esta laptop).
+$analysisMark = Join-Path $env:LOCALAPPDATA 'PanaderiaLela\solo-ventana.txt'
+if (Test-Path $analysisMark) { exit 0 }
 $Vbs = Join-Path $Root 'scripts\abrir-ciclo-lela.vbs'
 $Ico = Join-Path $Root 'desktop\icon.ico'
 if (-not (Test-Path $Ico)) { $Ico = Join-Path $Root 'desktop\icon.png' }

@@ -26,6 +26,7 @@ const child = spawn(exe, [ROOT], {
   cwd: ROOT,
   stdio: 'inherit',
   windowsHide: false,
+  env: { ...process.env, LELA_FROM_CYCLE: '1' },
 })
 
 child.on('exit', (code, signal) => {

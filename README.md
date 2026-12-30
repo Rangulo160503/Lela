@@ -16,7 +16,7 @@ UI estática con Actions → Pages:
 
 | Qué ven ellos | Qué hace por detrás |
 |---------|----------|
-| Icono **Panadería Lela** (Escritorio e Inicio de Windows) | Si la caja ya está abierta: solo sube datos, no apaga `:3000`. Si está cerrada: sube, actualiza y enciende |
+| Icono **Panadería Lela** (Escritorio e Inicio de Windows) | Arranca el ciclo. Si la caja ya está abierta: solo sube datos, no apaga `:3000`. Si está cerrada: sube, actualiza y enciende. Aunque el acceso apunte a `PanaderiaLela.exe`, ese exe lanza el mismo ciclo |
 | Encender la PC | El ciclo de arranque, solo |
 
 También sirve tras **Download ZIP** de [github.com/Rangulo160503/Lela](https://github.com/Rangulo160503/Lela) (primera vez necesita Internet).
