@@ -43,7 +43,8 @@ DATOS PARA ANALISIS
 -------------------
   Panaderia: toque el icono Panaderia Lela (o encender la PC).
   Si la caja ya esta abierta, el icono solo manda los datos. No la apaga.
-  No aparece ventana de GitHub. Si no hay permiso guardado, la caja igual abre.
+  No aparece ventana de GitHub. La clave de envio queda en esta PC (Documentos\token.txt).
+  Si no hay clave, la caja igual abre.
   Analisis:  scripts\traer-datos.ps1  trae la ultima foto desde GitHub.
   No pisa la caja (AppData).
 

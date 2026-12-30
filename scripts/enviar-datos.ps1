@@ -1,5 +1,5 @@
 # Foto de la BD + commit + push. Lo llama Reiniciar / la tarea diaria.
-# No modifica AppData. Si falla el push, no tumba el arranque de caja.
+# No modifica la BD de caja. Si falla el push, no tumba el arranque.
 param(
   [switch]$NoPush,
   [switch]$Auto
@@ -10,6 +10,7 @@ Set-Location $Root
 
 . (Join-Path $PSScriptRoot 'git-silencio.ps1')
 Set-LelaGitSilentConfig -RepoRoot $Root
+$null = Save-LelaPushToken
 
 function Git-Run([string[]]$GitArgs, [string]$Mode = 'anon') {
   return Invoke-LelaGit -GitArgs $GitArgs -Mode $Mode -RepoRoot $Root

@@ -9,6 +9,9 @@ $env:GIT_TERMINAL_PROMPT = '0'
 $env:GCM_INTERACTIVE = '0'
 $env:GCM_GUI_PROMPT = '0'
 
+. (Join-Path $Root 'scripts\git-silencio.ps1')
+$null = Save-LelaPushToken
+
 function Test-CajaAbierta {
   try {
     $r = Invoke-WebRequest -Uri 'http://127.0.0.1:3000/' -UseBasicParsing -TimeoutSec 2

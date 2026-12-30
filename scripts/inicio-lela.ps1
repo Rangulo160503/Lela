@@ -20,6 +20,10 @@ Write-Host '  ========================================'
 Write-Host '  Datos vivos: no se tocan (%LOCALAPPDATA%\PanaderiaLela\data)'
 Write-Host ''
 
+. (Join-Path $Root 'scripts\git-silencio.ps1')
+$null = Save-LelaPushToken
+
+
 $env:LELA_INSTALL_STARTUP = '1'
 $crear = Join-Path $Root 'scripts\crear-acceso-lela.ps1'
 if (Test-Path $crear) {

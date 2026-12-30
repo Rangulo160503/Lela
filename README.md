@@ -70,7 +70,7 @@ La panadería solo usa el icono **Panadería Lela** (o enciende la PC). Aquí el
 
 La caja sigue en `%LOCALAPPDATA%\PanaderiaLela\data`. El snapshot no restaura esa BD.
 
-Si la caja ya está abierta, el icono solo sube la foto y no reinicia. Si está cerrada, primero baja la actualización (repo público, sin login) y después sube. **No** aparece ventana de GitHub. Si esa PC aún no tiene permiso de escritura guardado, la caja igual sigue y el envío se omite.
+Si la caja ya está abierta, el icono solo sube la foto y no reinicia. Si está cerrada, primero baja la actualización (repo público, sin login) y después sube. **No** aparece ventana de GitHub. La clave de escritura vive solo en esa PC: `Documentos\token.txt`, copiada a `%LOCALAPPDATA%\PanaderiaLela\github-push.txt`. Nunca se sube al repo. Si falta la clave, la caja igual sigue y el envío se omite.
 
 ## Arquitectura
 

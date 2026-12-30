@@ -61,6 +61,8 @@ agent-transcripts/
 .cursorignore
 desktop/.brand-stamp
 Panaderia Lela.lnk
+github-push.txt
+token.txt
 satellite/origen.txt
 satellite/live.json
 satellite/status.json
