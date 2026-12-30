@@ -1,6 +1,10 @@
 @echo off
 setlocal
 cd /d "%~dp0"
+REM Personal 0 tecnico: nunca abrir ventana de login GitHub
+set "GIT_TERMINAL_PROMPT=0"
+set "GCM_INTERACTIVE=0"
+set "GCM_GUI_PROMPT=0"
 title Panaderia Lela - Reiniciar
 echo.
 echo  Reiniciando Panaderia Lela...

@@ -3,14 +3,11 @@ $ErrorActionPreference = 'Stop'
 $Root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 Set-Location $Root
 
+. (Join-Path $PSScriptRoot 'git-silencio.ps1')
+Set-LelaGitSilentConfig -RepoRoot $Root
+
 function Git-Run([string[]]$GitArgs) {
-  $prev = $ErrorActionPreference
-  $ErrorActionPreference = 'Continue'
-  $out = & git @GitArgs 2>&1
-  $code = $LASTEXITCODE
-  $ErrorActionPreference = $prev
-  foreach ($line in $out) { Write-Host ("  " + $line) }
-  return $code
+  return Invoke-LelaGit -GitArgs $GitArgs -Mode 'anon' -RepoRoot $Root
 }
 
 Write-Host '  Pull desde GitHub...'

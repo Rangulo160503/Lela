@@ -8,14 +8,11 @@ $ErrorActionPreference = 'Stop'
 $Root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 Set-Location $Root
 
-function Git-Run([string[]]$GitArgs) {
-  $prev = $ErrorActionPreference
-  $ErrorActionPreference = 'Continue'
-  $out = & git @GitArgs 2>&1
-  $code = $LASTEXITCODE
-  $ErrorActionPreference = $prev
-  foreach ($line in $out) { Write-Host ("  " + $line) }
-  return $code
+. (Join-Path $PSScriptRoot 'git-silencio.ps1')
+Set-LelaGitSilentConfig -RepoRoot $Root
+
+function Git-Run([string[]]$GitArgs, [string]$Mode = 'anon') {
+  return Invoke-LelaGit -GitArgs $GitArgs -Mode $Mode -RepoRoot $Root
 }
 
 $node = Join-Path $Root 'runtime\node.exe'
@@ -50,8 +47,6 @@ if (-not (Test-Path (Join-Path $Root '.git'))) {
   exit 1
 }
 
-if ($Auto) { $env:GIT_TERMINAL_PROMPT = '0' }
-
 $null = Git-Run @('add', '--', 'data/satelite/panaderia-lela.sqlite', 'data/satelite/meta.json', 'data/satelite/README.txt')
 
 $prev = $ErrorActionPreference
@@ -82,10 +77,9 @@ if ($rebase -ne 0) {
   Write-Host '  AVISO: no se pudo alinear con GitHub antes de subir.'
 }
 
-$code = Git-Run @('push', 'origin', 'HEAD:main')
+$code = Git-Run @('push', 'origin', 'HEAD:main') 'push'
 if ($code -ne 0) {
   Write-Host '  AVISO: no se pudieron subir los datos. La caja puede seguir.'
-  Write-Host '  Si Windows pide entrar a GitHub, acepta; la proxima vez ya no pregunta.'
   exit 1
 }
 Write-Host '  Datos subidos.'

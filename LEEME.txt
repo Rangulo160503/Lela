@@ -34,6 +34,7 @@ ESCRITORIO — App propia (logo Lela, no "Electron")
 DATOS PARA ANALISIS
 -------------------
   Panaderia: icono Panaderia Lela (o encender la PC).
+  No aparece ventana de GitHub. Si no hay permiso guardado, la caja igual abre.
   Analisis:  TraerDatos.bat  = trae la ultima foto desde GitHub.
   No pisa la caja (AppData).
 

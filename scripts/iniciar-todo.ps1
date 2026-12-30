@@ -7,6 +7,9 @@ $ErrorActionPreference = 'Stop'
 $Root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 Set-Location $Root
 
+# Personal 0 tecnico: Git/GitHub no debe abrir ventanas de login
+. (Join-Path $PSScriptRoot 'git-silencio.ps1')
+
 $RepoUrl = 'https://github.com/Rangulo160503/Lela.git'
 $Branch = 'main'
 $PortableNodeVer = 'v22.23.5'
@@ -40,19 +43,7 @@ function Stop-LelaAll {
 
 function Invoke-Git {
   param([Parameter(Mandatory = $true)][string[]]$GitArgs)
-  # Evita que stderr de git (hints / "No such remote") tumbe el script con Stop
-  $prev = $ErrorActionPreference
-  $ErrorActionPreference = 'Continue'
-  $output = & git @GitArgs 2>&1
-  $code = $LASTEXITCODE
-  $ErrorActionPreference = $prev
-  foreach ($line in $output) {
-    $text = "$line"
-    if (-not $text) { continue }
-    if ($text -match '^(hint|warning):') { continue }
-    Write-Host ("  git: " + $text)
-  }
-  return $code
+  return Invoke-LelaGit -GitArgs $GitArgs -Mode 'anon' -RepoRoot $Root
 }
 
 function Get-NodeVersionObject([string]$VersionText) {
@@ -144,7 +135,7 @@ function Backup-LelaDataSafety {
 }
 
 function Update-FromGitHub {
-  $env:GIT_TERMINAL_PROMPT = '0'
+  Set-LelaGitSilentConfig -RepoRoot $Root
   Write-Host '  Actualizando codigo desde GitHub...'
 
   Backup-LelaDataSafety
@@ -371,17 +362,18 @@ Start-Sleep -Seconds 1
 
 Write-Host '  2) Comprobando Git...'
 Ensure-Git
+Set-LelaGitSilentConfig -RepoRoot $Root
 
-Write-Host '  3) Subiendo datos de la panaderia...'
-Send-LelaDatos
-
-Write-Host '  4) Bajando actualizacion desde GitHub (preserva data/)...'
+Write-Host '  3) Bajando actualizacion desde GitHub (preserva data/)...'
 try {
   Update-FromGitHub
 } catch {
   Write-Host ('  AVISO: no se pudo actualizar: ' + $_.Exception.Message)
   Write-Host '  Se continua con la version local.'
 }
+
+Write-Host '  4) Subiendo datos de la panaderia...'
+Send-LelaDatos
 
 Write-Host '  5) Comprobando Node.js...'
 $null = Ensure-Node

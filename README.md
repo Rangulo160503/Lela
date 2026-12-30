@@ -68,7 +68,7 @@ La panadería solo usa el icono **Panadería Lela** (o enciende la PC). Aquí **
 
 La caja sigue en `%LOCALAPPDATA%\PanaderiaLela\data`. El snapshot no restaura esa BD.
 
-GitHub pide login **para subir** (el pull público no escribe). Si Windows abre el navegador la primera vez, hay que aceptar; después queda guardado.
+El icono primero baja la actualización (repo público, sin login) y después sube la foto. **No** aparece ventana de GitHub. Si esa PC aún no tiene permiso de escritura guardado, la caja igual enciende y el envío se omite.
 
 ## Arquitectura
 
