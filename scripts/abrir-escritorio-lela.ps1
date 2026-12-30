@@ -56,53 +56,19 @@ function Ensure-Brand {
   return (Test-Path $exe)
 }
 
-function New-LelaShortcut([string]$LnkPath, [string]$Exe, [string]$Ico) {
-  try {
-    $dir = Split-Path -Parent $LnkPath
-    if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
-    $shell = New-Object -ComObject WScript.Shell
-    $lnk = $shell.CreateShortcut($LnkPath)
-    $lnk.TargetPath = $Exe
-    $lnk.Arguments = '"' + $Root + '"'
-    $lnk.WorkingDirectory = $Root
-    $lnk.WindowStyle = 1
-    $lnk.Description = 'Panaderia Lela'
-    if (Test-Path $Ico) { $lnk.IconLocation = "$Ico,0" }
-    $lnk.Save()
-    Write-Step "Acceso: $LnkPath"
-    return $true
-  } catch {
-    Write-Step ("No se pudo crear acceso: " + $_.Exception.Message)
+function Install-Shortcuts {
+  $crear = Join-Path $Root 'scripts\crear-acceso-lela.ps1'
+  if (-not (Test-Path $crear)) {
+    Write-Step 'Falta scripts\crear-acceso-lela.ps1'
     return $false
   }
-}
-
-function Install-Shortcuts([string]$Exe) {
-  $ico = Join-Path $Root 'desktop\icon.ico'
-  if (-not (Test-Path $ico)) { $ico = Join-Path $Root 'desktop\icon.png' }
-
-  $targets = New-Object System.Collections.Generic.List[string]
-
-  # Escritorio real (OneDrive / redirigido)
-  $desk = [Environment]::GetFolderPath('Desktop')
-  if ($desk) { [void]$targets.Add((Join-Path $desk 'Panaderia Lela.lnk')) }
-
-  # Escritorio de todos los usuarios (si hay permiso)
-  $common = [Environment]::GetFolderPath('CommonDesktopDirectory')
-  if ($common) { [void]$targets.Add((Join-Path $common 'Panaderia Lela.lnk')) }
-
-  # Junto a Reiniciar.bat (siempre visible en la carpeta del programa)
-  [void]$targets.Add((Join-Path $Root 'Panaderia Lela.lnk'))
-
-  # USERPROFILE\Desktop por si SpecialFolder apunta mal
-  $legacy = Join-Path $env:USERPROFILE 'Desktop\Panaderia Lela.lnk'
-  if ($targets -notcontains $legacy) { [void]$targets.Add($legacy) }
-
-  $ok = $false
-  foreach ($p in ($targets | Select-Object -Unique)) {
-    if (New-LelaShortcut -LnkPath $p -Exe $Exe -Ico $ico) { $ok = $true }
+  try {
+    & powershell -NoProfile -ExecutionPolicy Bypass -File $crear
+    return $true
+  } catch {
+    Write-Step ('No se pudo crear icono: ' + $_.Exception.Message)
+    return $false
   }
-  return $ok
 }
 
 Write-Step 'Preparando app de escritorio Panaderia Lela...'
@@ -116,7 +82,7 @@ if (-not (Ensure-Brand)) {
 }
 
 $exe = Join-Path $Root 'node_modules\electron\dist\PanaderiaLela.exe'
-$null = Install-Shortcuts -Exe $exe
+$null = Install-Shortcuts
 
 try {
   Start-Process -FilePath $exe -ArgumentList "`"$Root`"" -WorkingDirectory $Root

@@ -1,12 +1,14 @@
-# Crea accesos "Panaderia Lela" (Escritorio real + carpeta del programa).
+# Icono "Panaderia Lela" en Escritorio + Inicio de Windows.
+# El personal solo ve el logo; no abre archivos .bat.
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $PSScriptRoot
-$Exe = Join-Path $Root 'node_modules\electron\dist\PanaderiaLela.exe'
+$Vbs = Join-Path $Root 'scripts\abrir-ciclo-lela.vbs'
 $Ico = Join-Path $Root 'desktop\icon.ico'
 if (-not (Test-Path $Ico)) { $Ico = Join-Path $Root 'desktop\icon.png' }
+$Wscript = Join-Path $env:SystemRoot 'System32\wscript.exe'
 
-if (-not (Test-Path $Exe)) {
-  Write-Host '  Falta PanaderiaLela.exe. Ejecuta: npm run desktop:brand'
+if (-not (Test-Path $Vbs)) {
+  Write-Host '  Falta scripts\abrir-ciclo-lela.vbs'
   exit 1
 }
 
@@ -17,8 +19,8 @@ function New-LelaShortcut([string]$LnkPath) {
   }
   $shell = New-Object -ComObject WScript.Shell
   $lnk = $shell.CreateShortcut($LnkPath)
-  $lnk.TargetPath = $Exe
-  $lnk.Arguments = '"' + $Root + '"'
+  $lnk.TargetPath = $Wscript
+  $lnk.Arguments = '"' + $Vbs + '"'
   $lnk.WorkingDirectory = $Root
   $lnk.WindowStyle = 1
   $lnk.Description = 'Panaderia Lela'
@@ -32,11 +34,15 @@ $paths = @(
   (Join-Path $Root 'Panaderia Lela.lnk'),
   (Join-Path $env:USERPROFILE 'Desktop\Panaderia Lela.lnk')
 )
+# Inicio de Windows: solo en la PC de caja (Reiniciar pone LELA_INSTALL_STARTUP=1)
+if ($env:LELA_INSTALL_STARTUP -eq '1') {
+  $paths += (Join-Path ([Environment]::GetFolderPath('Startup')) 'Panaderia Lela.lnk')
+}
 $common = [Environment]::GetFolderPath('CommonDesktopDirectory')
 if ($common) { $paths += (Join-Path $common 'Panaderia Lela.lnk') }
 
 foreach ($p in ($paths | Select-Object -Unique)) {
   try { New-LelaShortcut $p } catch {
-    Write-Host ("  (omitido) " + $p + " — " + $_.Exception.Message)
+    Write-Host ("  (omitido) " + $p + " - " + $_.Exception.Message)
   }
 }

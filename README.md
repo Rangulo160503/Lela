@@ -12,12 +12,12 @@ UI estática con Actions → Pages:
 
 ## Arranque en la PC de la panadería
 
-**Un solo botón:**
+**Personal de panadería (cero técnico):** encienden la PC o tocan el icono **Panadería Lela**. No usan archivos `.bat`.
 
-| Archivo | Qué hace |
+| Qué ven ellos | Qué hace por detrás |
 |---------|----------|
-| **`Reiniciar.bat`** | Único botón en panadería: sube datos, `git pull`, instala, enciende `:3000` + túnel |
-| **`Escritorio.bat`** / acceso **Panadería Lela** | Icono espiga (Escritorio + carpeta del programa); no dice Electron |
+| Icono **Panadería Lela** (Escritorio e Inicio de Windows) | Sube datos, actualiza, enciende `:3000` + túnel |
+| Encender la PC | El mismo ciclo, solo |
 
 También sirve tras **Download ZIP** de [github.com/Rangulo160503/Lela](https://github.com/Rangulo160503/Lela) (primera vez necesita Internet).
 
@@ -64,7 +64,7 @@ npm.cmd run pack:portable
 
 ## Datos para análisis (mismo repo, público)
 
-La panadería solo usa **`Reiniciar.bat`**: sube la foto, baja código y enciende. Aquí **`TraerDatos.bat`**. Foto en `data/satelite/`. Tarea 21:00 queda programada sola.
+La panadería solo usa el icono **Panadería Lela** (o enciende la PC). Aquí **`TraerDatos.bat`**. Foto en `data/satelite/`. Tarea 21:00 queda programada sola.
 
 La caja sigue en `%LOCALAPPDATA%\PanaderiaLela\data`. El snapshot no restaura esa BD.
 

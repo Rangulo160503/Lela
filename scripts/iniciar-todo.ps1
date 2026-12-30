@@ -556,6 +556,7 @@ Write-Host '  Deja esta ventana abierta. Para apagar: cierra esta ventana.'
 Write-Host ''
 
 # En esta PC: ventana propia Panaderia Lela (logo); tunel/browser para celulares
+$env:LELA_INSTALL_STARTUP = '1'
 Write-Host '  Abriendo Panaderia Lela (escritorio)...'
 if (-not (Open-DesktopApp)) {
   Write-Host '  (sin exe de escritorio; se abre el navegador)'

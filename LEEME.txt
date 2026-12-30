@@ -5,16 +5,12 @@ OPCION A — ZIP / carpeta en la PC de la panaderia
 -------------------------------------------------
 1) Extraiga la carpeta en la COMPUTADORA PRINCIPAL
    (ej. C:\Panaderia-Lela).
-2) Doble clic en:  Reiniciar.bat
-   - Apaga si ya estaba corriendo.
-   - Sube una foto de las ventas/inventario a GitHub.
-   - Actualiza el codigo desde GitHub (instala Git si falta).
+2) Personal de la panaderia (cero tecnico):
+   - Encienden la PC, o tocan el icono "Panaderia Lela" del Escritorio.
+   - No abren archivos .bat ni carpetas.
+   El icono sube datos, actualiza y enciende la caja.
+   Tambien queda en Inicio de Windows: al prender la PC arranca sola.
    - NO borra datos: BD vive en %LOCALAPPDATA%\PanaderiaLela\data
-     (y la carpeta data\ del programa se migra sola si tenia datos).
-   - Instala Node si falta, dependencias y arma la UI.
-   - Vuelve a subir datos y deja un envio automatico a las 21:00.
-   - Enciende servidor :3000 + tunel y deja la ventana abierta.
-   En la panaderia NO hace falta ningun otro boton.
 3) Acceso segun dispositivo:
    iPad / iOS 9 (caja):  SOLO Wi-Fi local HTTP
      Abrí http://IP-DE-LA-PC:3000/  (esta en ipad-url.txt al iniciar)
@@ -24,24 +20,20 @@ OPCION A — ZIP / carpeta en la PC de la panaderia
    Celulares modernos / clientes: link del tunel + /menu
    Datos de la vitrina (nombre, horario, telefono…):
      Config → Menú público (admin).
-4) Para apagar: cerrá la ventana de Reiniciar.bat
-   (o volvé a ejecutar Reiniciar.bat cuando quieran actualizar).
+4) Para apagar: cierran la ventana de la caja / apagan la PC.
+   Al dia siguiente: prenden la PC o tocan el icono Panaderia Lela.
 
-Un solo boton:
-  Reiniciar.bat  = subir datos + actualizar + encender + tunel
+Personal:
+  Icono "Panaderia Lela"  = subir datos + actualizar + encender
 
 ESCRITORIO — App propia (logo Lela, no "Electron")
 --------------------------------------------------
-  Tras Reiniciar.bat debe aparecer:
-    - Acceso "Panaderia Lela" en el Escritorio de Windows (icono espiga)
-    - El mismo acceso DENTRO de la carpeta del programa (junto a Reiniciar.bat)
-  Escritorio.bat  = solo abre / repara ese acceso y la ventana.
-  Si no ves el icono en el Escritorio, mira la carpeta del programa o pulsa F5.
+  Icono espiga en el Escritorio y en Inicio de Windows.
   iPad sigue por Wi-Fi HTTP.
 
 DATOS PARA ANALISIS
 -------------------
-  Panaderia: solo Reiniciar.bat (ellos no usan otros botones).
+  Panaderia: icono Panaderia Lela (o encender la PC).
   Analisis:  TraerDatos.bat  = trae la ultima foto desde GitHub.
   No pisa la caja (AppData).
 
