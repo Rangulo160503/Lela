@@ -133,6 +133,15 @@ function Update-FromGitHub {
 
   Backup-LelaDataSafety
 
+  $sateliteHold = Join-Path $env:TEMP 'PanaderiaLela-satelite-hold'
+  New-Item -ItemType Directory -Force -Path $sateliteHold | Out-Null
+  foreach ($name in @('panaderia-lela.sqlite', 'meta.json')) {
+    $src = Join-Path $Root ('data\satelite\' + $name)
+    if (Test-Path $src) {
+      Copy-Item $src (Join-Path $sateliteHold $name) -Force
+    }
+  }
+
   Push-Location $Root
   try {
     if (-not (Test-Path (Join-Path $Root '.git'))) {
@@ -172,6 +181,13 @@ function Update-FromGitHub {
     Write-Host '  Carpeta data/ intacta (no se toca en el update).'
   } finally {
     Pop-Location
+    foreach ($name in @('panaderia-lela.sqlite', 'meta.json')) {
+      $held = Join-Path $sateliteHold $name
+      if (Test-Path $held) {
+        New-Item -ItemType Directory -Force -Path (Join-Path $Root 'data\satelite') | Out-Null
+        Copy-Item $held (Join-Path $Root ('data\satelite\' + $name)) -Force
+      }
+    }
   }
 }
 

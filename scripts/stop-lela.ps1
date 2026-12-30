@@ -1,21 +1,27 @@
 # Cierra restos de Panaderia Lela: servidor, tunel, ventana y ciclos colgados.
-# No toca la base de caja en AppData.
+# Nunca mata el arranque actual ni a sus padres. No toca la base de caja.
 $ErrorActionPreference = 'SilentlyContinue'
 $Root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 Set-Location $Root
 
 $exclude = New-Object 'System.Collections.Generic.HashSet[int]'
-[void]$exclude.Add([int]$PID)
-try {
-  $self = Get-CimInstance Win32_Process -Filter "ProcessId=$PID"
-  if ($self -and $self.ParentProcessId) { [void]$exclude.Add([int]$self.ParentProcessId) }
-} catch { }
+$walk = [int]$PID
+while ($walk -gt 0 -and -not $exclude.Contains($walk)) {
+  [void]$exclude.Add($walk)
+  try {
+    $proc = Get-CimInstance Win32_Process -Filter "ProcessId=$walk"
+    if (-not $proc) { break }
+    $walk = [int]$proc.ParentProcessId
+  } catch {
+    break
+  }
+}
 
 function Stop-LelaPid([int]$ProcessId, [string]$Why) {
   if ($ProcessId -le 0) { return }
   if ($exclude.Contains($ProcessId)) { return }
   Write-Host ("  stop PID $ProcessId ($Why)")
-  & taskkill.exe /F /T /PID $ProcessId 2>$null | Out-Null
+  # Sin /T: /T mataria tambien al ciclo actual si el padre es el icono o Inicio.bat.
   Stop-Process -Id $ProcessId -Force -ErrorAction SilentlyContinue
 }
 

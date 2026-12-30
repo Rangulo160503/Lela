@@ -19,7 +19,7 @@ UI estática con Actions → Pages:
 | Qué ven ellos | Qué hace por detrás |
 |---------|----------|
 | `Inicio.bat` (solo al instalar o reinstalar el ZIP) | Cierra procesos colgados, recrea el icono del Escritorio y arranca el ciclo |
-| Icono **Panadería Lela** (Escritorio e Inicio de Windows) | Arranca el ciclo y abre la caja. Si GitHub falla, igual abre el sistema local |
+| Icono **Panadería Lela** (Escritorio e Inicio de Windows) | Arranca el ciclo en una ventana visible y abre la caja. Si GitHub falla, igual abre el sistema local |
 | Cerrar la ventana | Fin del ciclo |
 | Encender la PC | El ciclo de arranque, solo |
 

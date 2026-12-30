@@ -15,4 +15,4 @@ sh.Environment("PROCESS")("GIT_TERMINAL_PROMPT") = "0"
 sh.Environment("PROCESS")("GCM_INTERACTIVE") = "0"
 sh.Environment("PROCESS")("GCM_GUI_PROMPT") = "0"
 sh.Environment("PROCESS")("GCM_CREDENTIAL_STORE") = "wincredman"
-sh.Run "powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File """ & ps1 & """", 0, False
+sh.Run "powershell.exe -NoProfile -ExecutionPolicy Bypass -File """ & ps1 & """", 1, False

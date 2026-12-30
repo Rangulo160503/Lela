@@ -12,7 +12,7 @@ OPCION A — Descargar el repo desde GitHub (Download ZIP)
    No borra las ventas: estan en %LOCALAPPDATA%\PanaderiaLela\data
 2) Personal de la panaderia (cero tecnico):
    - Encienden la PC, o tocan el icono "Panaderia Lela" del Escritorio.
-   - Ese icono es el inicio. Cerrar la ventana es el fin.
+   - Ese icono abre una ventana del ciclo y es el inicio. Cerrar la ventana es el fin.
    - Si la caja ya esta abierta, el mismo icono solo manda los datos.
      No apaga la caja. Siguen vendiendo.
    El icono sube datos, actualiza y enciende la caja. Si GitHub falla, la caja igual abre.
